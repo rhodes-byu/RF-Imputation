@@ -1,11 +1,14 @@
 # Imports
 import numpy as np
+import pandas as pd
 from scipy import sparse
 from sklearn.preprocessing import normalize
 
 #sklearn imports
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
 import sklearn
 
 from distutils.version import LooseVersion
@@ -890,3 +893,326 @@ def RFGAP(prediction_type = None, y = None, prox_method = 'rfgap',
 
 
     return RFGAP(prox_method = prox_method, matrix_type = matrix_type, triangular = triangular, **kwargs)
+
+
+
+""" Class to perform imputation on missing values in a dataframe using RFGAP proximities """
+
+class RFGAPImputer:
+    def __init__(self):
+        pass
+
+    def mode_impute(self, column, y):
+        column_imp = column.copy()
+        modes = column.groupby(y).apply(lambda x: x.mode()[0] if not x.mode().empty else np.nan)
+        column_imp = column.fillna(column.map(modes))
+        if column_imp.isna().any():
+            column_imp.fillna(column.mode()[0], inplace=True)
+        return column_imp
+
+    def median_impute(self, x, y):
+        x_imp = x.copy(deep=True)
+        x_imp = x_imp.fillna(x.groupby(y).transform('median'))
+        return x_imp
+
+    def process_columns(self, df, target, ordinal_columns, numerical_columns, nominal_columns):
+        ordinal_encoders = {}
+        one_hot_encoders = {}
+        processed_columns = []
+        
+        for col in ordinal_columns:
+            column = self.median_impute(df[col], target)
+            self.ordinal_encoders[col] = OrdinalEncoder()
+            column = ordinal_encoders[col].fit_transform(column.values.reshape(-1, 1))
+            column = pd.DataFrame(column, columns=[col])
+            column.reset_index(drop=True, inplace=True)
+            column = column.astype('int64')
+            processed_columns.append(column)
+
+        for col in numerical_columns:
+            column = self.median_impute(df[col], target)
+            column = pd.DataFrame(column, columns=[col])
+            column.reset_index(drop=True, inplace=True)
+            processed_columns.append(column)
+        
+        for col in nominal_columns:
+            column = self.mode_impute(df[col], target)
+            self.one_hot_encoders[col] = OneHotEncoder()
+            column = one_hot_encoders[col].fit_transform(column.values.reshape(-1, 1)).toarray()
+            # Use categories_ instead of get_feature_names
+            column_names = [f"{col}_{category}" for category in self.one_hot_encoders[col].categories_[0]]
+            column = pd.DataFrame(column, columns=column_names)
+            column.reset_index(drop=True, inplace=True)
+            column = column.astype('object')
+            processed_columns.append(column)
+        
+        return pd.concat(processed_columns, axis=1), ordinal_encoders, one_hot_encoders
+
+    def create_missing_index(self, df, miss_idx, one_hot_encoders):
+        miss_idx_df = pd.DataFrame(miss_idx, index=df.index, columns=df.columns)
+
+        # Initialize a new miss_idx with the same shape as df
+        miss_idx_new = pd.DataFrame(False, index=df.index, columns=df.columns)
+
+        # Apply the mask for each original column to its corresponding one-hot encoded columns
+        for original_col in df.columns:
+            if original_col in one_hot_encoders:
+                # Get the categories for this column from the OneHotEncoder
+                categories = one_hot_encoders[original_col].categories_[0]
+                # Create the encoded column names
+                encoded_cols = [f"{original_col}_{category}" for category in categories]
+                # Remove the original column from miss_idx_new
+                miss_idx_new.drop(original_col, axis=1, inplace=True)
+            else:
+                encoded_cols = [original_col]
+
+            for encoded_col in encoded_cols:
+                miss_idx_new[encoded_col] = miss_idx_df[original_col]
+
+        return miss_idx_new
+
+    def impute_column_values(self, miss_idx_new, proximities, x_train_initial, column_idx, int_cols, other_cols):
+
+        column_values = miss_idx_new.iloc[:, column_idx]
+        non_missing_indices = np.where(~column_values)[0]
+        missing_indices = np.where(column_values)[0]
+        column = x_train_initial.iloc[:, column_idx]
+        column_name = x_train_initial.columns[column_idx]
+
+
+        # Check is column is numerical or categorical
+        if column_name in int_cols:
+
+            # Return array of all non-missing proximities for the column
+            non_missing_prox = proximities[:, non_missing_indices]
+
+            # Return array of all non-missing values
+            non_missing_values = column[~column_values].values
+
+            # Adjust proximities from non-missing observations so rows sum to 1
+            adjusted_prox = (non_missing_prox.T / non_missing_prox.sum(axis = 1)).T
+
+            # Calculate the proximity-weighted sums for the missing values
+            imputed_values = np.dot(adjusted_prox, non_missing_values)
+
+            # Return an array of with column values before imputation (missing and non-missing)
+            new_column = column.copy().values
+
+            # Get proximity-weighted sums for missing values
+            proximity_weighted_sums = imputed_values[missing_indices].round()
+
+            # Impute missing values
+            new_column[missing_indices] = proximity_weighted_sums
+
+            # Get the fully imputed values
+            fully_imputed_values = imputed_values
+
+            # Get the missing imputed values and non-missing real values
+            missing_imputed_values = new_column
+
+        elif column_name in other_cols:
+            # Return array of all non-missing proximities for the column
+            non_missing_prox = proximities[:, non_missing_indices]
+
+            # Return array of all non-missing values
+            non_missing_values = column[~column_values].values
+
+            # Adjust proximities from non-missing observations so rows sum to 1
+            adjusted_prox = (non_missing_prox.T / non_missing_prox.sum(axis = 1)).T
+
+            # Calculate the proximity-weighted sums for the missing values
+            imputed_values = np.dot(adjusted_prox, non_missing_values)
+
+            # Return an array of with column values before imputation (missing and non-missing)
+            new_column = column.copy().values
+
+            # Get proximity-weighted sums for missing values
+            proximity_weighted_sums = imputed_values[missing_indices]
+
+            # Impute missing values
+            new_column[missing_indices] = proximity_weighted_sums
+
+            # Get the fully imputed values
+            fully_imputed_values = imputed_values
+
+            # Get the missing imputed values and non-missing real values
+            missing_imputed_values = new_column
+
+        return missing_imputed_values, fully_imputed_values
+
+    def get_col_types(self, x_train_initial, int_cols):
+        other_cols = []
+        for col in x_train_initial.columns:
+            if col not in int_cols:
+                other_cols.append(col)
+            else:
+                x_train_initial[col] = x_train_initial[col].astype('int64')
+        return int_cols, other_cols
+
+    def get_column_groups(self, one_hot_encoders):
+        column_groups = []
+        for col, encoder in one_hot_encoders.items():
+            columns = [f"{col}_{category}" for category in encoder.categories_[0]]
+            column_groups.append(columns)
+        return column_groups
+
+    def set_max_to_one(row):
+        max_column = row.idxmax()
+        row[:] = 0
+        row[max_column] = 1
+        return row
+
+    def apply_and_update(self, df, column_groups):
+        for group in column_groups:
+            df_result = df[group].apply(self.set_max_to_one, axis=1)
+            df.update(df_result)
+        return df
+
+    def apply_inverse_transform(self, df, one_hot_encoders, ordinal_encoders):
+        for col, encoder in one_hot_encoders.items():
+            columns = [f"{col}_{category}" for category in encoder.categories_[0]]
+            df[col] = np.ravel(encoder.inverse_transform(df[columns]))
+            df = df.drop(columns, axis=1)
+        for col, encoder in ordinal_encoders.items():
+            df[col] = encoder.inverse_transform(df[[col]])
+        return df
+
+    def calculate_rmse(self, feature_df, non_missing_imputed_df, miss_idx):
+
+        # Get the number of missing values and the number of observations
+        num_missing = np.sum(miss_idx)
+        n = feature_df.shape[0]
+
+        # Create a copy of each DataFrame and zero out the missing values
+        feature_df_copy = feature_df.copy()
+        feature_df_copy[miss_idx] = 0
+
+        non_missing_imputed_df_copy = non_missing_imputed_df.copy()
+        non_missing_imputed_df_copy[miss_idx] = 0
+
+        # Calculate the RMSE, adjusting for the number of missing values
+        rmse = np.sqrt(mean_squared_error(feature_df_copy, non_missing_imputed_df_copy)) / (n - num_missing)
+        
+        return rmse
+
+    def preprocessing(self, dataframe):
+
+        df = dataframe.copy()
+
+        target = df.iloc[:, 0]
+        feature_df = df.iloc[:, 1:]
+
+        # Capture the original indices of dataframe
+        original_indices = feature_df.index
+
+        # Create a boolean mask of the missing values
+        miss_idx = feature_df.isna().values
+
+        return feature_df, target, original_indices, miss_idx
+
+    def df_manipulation(self, columns, initial_df, feature_df, one_hot_encoders, ordinal_encoders):
+
+        df_imputed = pd.DataFrame(np.column_stack(columns), columns=initial_df.columns)
+
+        # Reset indices back to original
+        df_imputed.index = initial_df.index
+
+        # Set the data types of the imputed DataFrame to float
+        df_imputed = df_imputed.astype('float64')
+
+        # Get the column groups for the one-hot encoded columns
+        column_groups = self.get_column_groups(one_hot_encoders)
+
+        # Set the max value in each one-hot encoded group to 1
+        df_imputed = self.apply_and_update(df_imputed, column_groups)
+
+        # Apply the inverse transform to the imputed DataFrame to get the original columns
+        df_imputed = self.apply_inverse_transform(df_imputed, one_hot_encoders, ordinal_encoders)
+
+        # Reorder the columns to match the original DataFrame
+        df_imputed = df_imputed.reindex(columns=feature_df.columns)
+
+        # Set the data types of the imputed DataFrame to match the original DataFrame
+        df_imputed = df_imputed.astype(feature_df.dtypes)
+
+        return df_imputed
+
+    def imputation(self, dataframe, num_iterations):
+        
+        feature_df, target, original_indices, miss_idx = self.preprocessing(dataframe)
+
+        # Determine which columns are nominal, ordinal, and numerical
+        ordinal_columns = []
+        numerical_columns = feature_df.columns.tolist()
+        nominal_columns = []
+
+        # Initial imputation and encoding
+        initial_df, ordinal_encoders, one_hot_encoders = self.process_columns(feature_df, target, ordinal_columns, numerical_columns, nominal_columns)
+
+        # Reset indices back to original
+        initial_df.index = original_indices
+
+        # Train the random forest model
+        rf = RFGAP(oob_score = True, matrix_type = 'dense')
+        rf.fit(initial_df, target)
+
+        proximities = rf.get_proximities()
+
+        # Create a boolean mask for the one-hot encoded dataframe
+        miss_idx_new = self.create_missing_index(feature_df, miss_idx, one_hot_encoders)
+
+        int_cols = []
+
+        int_cols, other_cols = self.get_col_types(initial_df, int_cols)
+
+        # Apply the imputation function to each column in the DataFrame
+        imputed_values = [self.impute_column_values(miss_idx_new, proximities, initial_df, i, int_cols, other_cols) for i in range(initial_df.shape[1])]
+
+        missing_imputed_values, fully_imputed_values = zip(*imputed_values)
+
+        df_imputed = self.df_manipulation(missing_imputed_values, initial_df, feature_df, one_hot_encoders, ordinal_encoders)
+
+        fully_imputed_df = self.df_manipulation(fully_imputed_values, initial_df, feature_df, one_hot_encoders, ordinal_encoders)
+
+        # Calculate the overall accuracy of the imputed dataset
+        non_missing_impute_accuracy = self.calculate_rmse(feature_df, fully_imputed_df, miss_idx)
+
+        lowest_rmse = non_missing_impute_accuracy
+        best_df = df_imputed
+
+        for i in range(num_iterations):
+
+            # Process columns
+            df_imputed, ordinal_encoders, one_hot_encoders = self.process_columns(df_imputed, target, ordinal_columns, numerical_columns, nominal_columns)
+
+            # Set df_imputed back to original indices
+            df_imputed.index = original_indices
+
+            # Train and fit random forest
+            rf = RFGAP(oob_score = True, matrix_type = 'dense')
+            rf.fit(df_imputed, target)
+
+            # Get new proximities
+            proximities = rf.get_proximities()
+
+            int_cols = []
+
+            int_cols, other_cols = self.get_col_types(initial_df, int_cols)
+
+            # Apply the imputation function to each column in the DataFrame
+            imputed_values = [self.impute_column_values(miss_idx_new, proximities, initial_df, i, int_cols, other_cols) for i in range(initial_df.shape[1])]
+
+            missing_imputed_values, fully_imputed_values = zip(*imputed_values)
+
+            df_imputed = self.df_manipulation(missing_imputed_values, df_imputed, feature_df, one_hot_encoders, ordinal_encoders)
+
+            fully_imputed_df = self.df_manipulation(fully_imputed_values, df_imputed, feature_df, one_hot_encoders, ordinal_encoders)
+
+            non_missing_impute_accuracy = self.calculate_rmse(feature_df, fully_imputed_df, miss_idx)
+
+            # If this DataFrame has a higher accuracy than the current best, update the best DataFrame and highest accuracy
+            if non_missing_impute_accuracy < lowest_rmse:
+                lowest_rmse = non_missing_impute_accuracy
+                best_df = df_imputed
+
+        return best_df
