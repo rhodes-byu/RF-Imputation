@@ -16,22 +16,32 @@ from ot import sliced_wasserstein_distance
 #----------------------------------------------------------------------------#
 
 def instance_metrics(x, imputed, missing=None):
+
     """
     Computes various metrics to evaluate the performance of imputation for both 
     numeric and categorical features in a DataFrame.
 
-    Parameters:
-    - x (pd.DataFrame): The original DataFrame with the true values.
-    - imputed (pd.DataFrame): The DataFrame with imputed values.
-    - missing (pd.Series, optional): A boolean series indicating the missing values in `x`. 
-                                     Default is None, in which case the missing values are 
-                                     assumed to be NaN.
+    Parameters
+    ----------
+    x : pd.DataFrame
+        The original DataFrame with the true values.
+    imputed : pd.DataFrame
+        The DataFrame with imputed values.
+    missing : pd.Series, optional
+        A boolean series indicating the missing values in `x`. Default is None, 
+        in which case the missing values are assumed to be NaN.
 
-    Returns:
-    - dict: A dictionary containing two keys:
-      - 'feature_scores': A dictionary with individual metrics for each feature.
-      - 'global_scores': A dictionary with average scores across all features.
+    Returns
+    -------
+    dict
+        A dictionary containing two keys:
+        - 'feature_scores' : dict
+            A dictionary with individual metrics for each feature.
+        - 'global_scores' : dict
+            A dictionary with average scores across all features.
 
+    Notes
+    -----
     Metrics Computed:
     - For numeric features: R², RMSE, MAE, MAPE, Pearson correlation, Spearman correlation.
     - For categorical features: Accuracy, F1 score, Sensitivity (recall), Mutual information.
@@ -112,6 +122,7 @@ def instance_metrics(x, imputed, missing=None):
 
 
 def feature_metrics(x, imputed, missing=None):
+
     """
     Computes feature-level metrics for continuous and categorical variables:
     - KL divergence (for categorical and discrete distributions)
@@ -119,13 +130,19 @@ def feature_metrics(x, imputed, missing=None):
     
     Also computes global averages for each metric.
 
-    Args:
-    - x (pd.DataFrame): Original dataset with missing values.
-    - imputed (pd.DataFrame): Dataset with imputed values.
-    - missing (pd.DataFrame): Boolean DataFrame indicating missing entries.
+    Parameters
+    ----------
+    x : pd.DataFrame
+        Original dataset with missing values.
+    imputed : pd.DataFrame
+        Dataset with imputed values.
+    missing : pd.DataFrame
+        Boolean DataFrame indicating missing entries.
 
-    Returns:
-    - dict: A dictionary containing feature-level metrics and global averages.
+    Returns
+    -------
+    dict
+        A dictionary containing feature-level metrics and global averages.
     """
 
     if missing is None:
@@ -222,17 +239,24 @@ def feature_metrics(x, imputed, missing=None):
 
 # Do we need to separate for variable type?
 def joint_metrics(x, imputed, n_projections = 100):
+    
     """
     Compute the sliced Wasserstein distance between the original data (x) 
     and the imputed data.
-    
-    Parameters:
-    - x: array-like, original data.
-    - imputed: array-like, imputed data.
-    - n_projections: int, number of random projections (default: 100).
-    
-    Returns:
-    - The sliced Wasserstein distance as a measure of discrepancy.
+
+    Parameters
+    ----------
+    x : array-like
+        Original data.
+    imputed : array-like
+        Imputed data.
+    n_projections : int, optional, default=100
+        Number of random projections.
+
+    Returns
+    -------
+    float
+        The sliced Wasserstein distance as a measure of discrepancy.
     """
     x = np.asarray(x)
     imputed = np.asarray(imputed)

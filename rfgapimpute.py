@@ -9,22 +9,27 @@ from missingmetrics import missing_metrics
 #<><><><><><><><><><><><><><><><><> Mean Impute <><><><><><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------------#
 
-def mean_impute(df, y = None):
+def mean_impute(df, y=None):
 
     """
     Perform mean imputation on continuous variables and mode imputation on categorical variables.
 
-    Parameters:
-        df (pd.DataFrame): The input DataFrame containing missing values to be imputed.
-        y (pd.Series or None, optional): A categorical feature to group the data by before imputation. 
-            If None, imputation is performed on the entire DataFrame. Default is None.
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The input DataFrame containing missing values to be imputed.
+    y : pd.Series or None, optional
+        A categorical feature to group the data by before imputation. If None, 
+        imputation is performed on the entire DataFrame. Default is None.
 
-    Returns:
-        pd.DataFrame: The DataFrame with missing values imputed. 
-            Continuous variables are filled with the mean of the respective column, 
-            while categorical variables are filled with the mode.
-
+    Returns
+    -------
+    pd.DataFrame
+        The DataFrame with missing values imputed. Continuous variables are 
+        filled with the mean of the respective column, while categorical variables 
+        are filled with the mode.
     """
+
     continuous_features = df.select_dtypes(include='float').columns
     other_features = df.select_dtypes(exclude='float').columns
     df_imp = df.copy()
@@ -259,6 +264,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
         x_imputed = mean_impute(x) if global_initialization else mean_impute(x, y)
+
     elif initialization == 'knn':
         x_imputed = knn_impute(x) if global_initialization else knn_impute(x, y)
 
@@ -324,9 +330,38 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
 #-----------------------------------------------------------------------------------#
 
 def normalize_rows(matrix):
-    row_sums = matrix.sum(axis = 1, keepdims=True)
+    """
+    Normalize each row of a matrix by dividing each element in the row by the row's sum.
+
+    Parameters
+    ----------
+    matrix : array-like
+        A 2D matrix (e.g., numpy array or pandas DataFrame) where each row will be normalized.
+
+    Returns
+    -------
+    np.ndarray
+        A 2D array with the same shape as the input matrix, but with each row normalized.
+        Rows with a sum of zero will be set to zero.
+    """
+    row_sums = matrix.sum(axis=1, keepdims=True)
     return np.where(row_sums != 0, matrix / row_sums, 0)
 
 
 def get_missing(df):
+    """
+    Identify missing values in a DataFrame.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The DataFrame in which missing values need to be identified.
+
+    Returns
+    -------
+    pd.DataFrame
+        A DataFrame of the same shape as the input `df`, where each cell contains a boolean
+        value indicating whether the corresponding entry in the original DataFrame is missing (True)
+        or not (False).
+    """
     return df.isnull()

@@ -6,6 +6,7 @@ import numpy as np
 #----------------------------------------------------------------------------#
 
 def missing_prep_transform(data, continuous_transform='standardize', categorical_transform='encode'):
+
     """
     Preprocesses a DataFrame by handling missing values and applying transformations
     to continuous and categorical features.
@@ -61,27 +62,34 @@ def missing_prep_transform(data, continuous_transform='standardize', categorical
 #-----------------------------------------------------------------#
 
 def remove_mcar(df, pct=0.10, random_state=42):
+    
     """
     Removes a specified percentage of values from each column in the DataFrame 
     randomly, simulating a Missing Completely at Random (MCAR) scenario.
 
-    Parameters:
-    - df (pd.DataFrame): The input DataFrame from which to remove values.
-    - pct (float): The percentage of values to remove from each column. 
-                   Should be a value between 0 and 1. Default is 0.10 (10%).
-    - random_state (int): The seed for the random number generator to ensure reproducibility. 
-                           Default is 42.
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The input DataFrame from which to remove values.
+    pct : float, optional, default=0.10
+        The percentage of values to remove from each column. Should be a value 
+        between 0 and 1.
+    random_state : int, optional, default=42
+        The seed for the random number generator to ensure reproducibility.
 
-    Returns:
-    - pd.DataFrame: A DataFrame with the specified percentage of values removed from each column.
+    Returns
+    -------
+    pd.DataFrame
+        A DataFrame with the specified percentage of values removed from each column.
 
-    Notes:
-    - The function masks values in different ways depending on the data type of each column:
-        - Integer columns are replaced with `pd.NA` (nullable integer type).
-        - Numeric columns (float types) are replaced with `np.nan`.
-        - Categorical columns are replaced with `pd.NA`.
-        - Object (string) columns are replaced with `None`.
-        - DateTime columns are replaced with `pd.NaT`.
+    Notes
+    -----
+    The function masks values in different ways depending on the data type of each column:
+    - Integer columns are replaced with `pd.NA` (nullable integer type).
+    - Numeric columns (float types) are replaced with `np.nan`.
+    - Categorical columns are replaced with `pd.NA`.
+    - Object (string) columns are replaced with `None`.
+    - DateTime columns are replaced with `pd.NaT`.
     """
     
     np.random.seed(random_state)  # Set the seed for reproducibility
