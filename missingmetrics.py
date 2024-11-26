@@ -239,7 +239,7 @@ def feature_metrics(x, imputed, missing=None):
 
 # Do we need to separate for variable type?
 def joint_metrics(x, imputed, n_projections = 100):
-    
+
     """
     Compute the sliced Wasserstein distance between the original data (x) 
     and the imputed data.
@@ -280,30 +280,51 @@ def joint_metrics(x, imputed, n_projections = 100):
 
 
 def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metric='accuracy'):
+    
     """
-    Computes a single metric for categorical and continuous variables to evaluate 
-    the performance of imputation. Used for internal checks in the RF-GAP method.
+    Computes performance metrics for imputation on categorical and continuous variables.
 
-    Parameters:
-    - x (pd.DataFrame): The original DataFrame with true values.
-    - imputed (pd.DataFrame): The DataFrame with imputed values.
-    - missing (pd.Series): A boolean Series indicating the missing values in `x`.
-    - numeric_metric (str): The metric used to evaluate imputation for numeric features. 
-                            Options are 'mse', 'r2', or 'rmse'. Default is 'mse'.
-    - categorical_metric (str): The metric used to evaluate imputation for categorical features.
-                                Options are 'accuracy' or 'f1'. Default is 'accuracy'.
+    This function evaluates the performance of imputation using separate metrics for numeric
+    and categorical features, enabling internal checks within the RF-GAP method.
 
-    Returns:
-    - tuple: A tuple containing two values:
-        - avg_numeric_metric (float or None): The average numeric metric across all numeric features, 
-                                              or None if there are no numeric features.
-        - avg_categorical_metric (float or None): The average categorical metric across all categorical features, 
-                                                  or None if there are no categorical features.
+    Parameters
+    ----------
+    x : pd.DataFrame
+        The original DataFrame containing true values.
+    imputed : pd.DataFrame
+        The DataFrame containing imputed values.
+    missing : pd.Series
+        A boolean Series indicating missing values in `x`.
+    numeric_metric : str, optional
+        The metric for evaluating numeric features. Options are:
+        - 'mse': Mean Squared Error (default)
+        - 'r2': R-squared
+        - 'rmse': Root Mean Squared Error
+    categorical_metric : str, optional
+        The metric for evaluating categorical features. Options are:
+        - 'accuracy' (default)
+        - 'f1': F1 Score (weighted)
 
-    Notes:
-    - The numeric metrics computed can be 'Mean Squared Error' (MSE), 'R²', or 'Root Mean Squared Error' (RMSE).
-    - The categorical metrics computed can be 'Accuracy' or 'F1 Score' (weighted).
+    Returns
+    -------
+    tuple
+        A tuple containing:
+        - avg_numeric_metric : float or None
+            The average numeric metric across all numeric features, or None if there are no numeric features.
+        - avg_categorical_metric : float or None
+            The average categorical metric across all categorical features, or None if there are no categorical features.
+
+    Notes
+    -----
+    - Numeric metrics evaluate imputed values for continuous variables:
+    - 'mse': Mean Squared Error
+    - 'r2': R-squared
+    - 'rmse': Root Mean Squared Error
+    - Categorical metrics evaluate imputed values for categorical variables:
+    - 'accuracy': Fraction of correct predictions
+    - 'f1': Weighted F1 Score
     """
+
     
     # Identify numeric and non-numeric features
     numeric_features = x.select_dtypes(include=['float']).columns
