@@ -58,13 +58,24 @@ def knn_impute(df, y = None, k = 5):
     Perform K-Nearest Neighbors imputation on a DataFrame to fill missing values.
 
     Parameters:
-    df (pd.DataFrame): The input DataFrame containing missing values to be imputed.
-    y (pd.Series or None, optional): A categorical feature to group the data by before imputation. If None, imputation is performed on the entire DataFrame. Default is None.
-    k (int, optional): The number of nearest neighbors to use for imputation. Default is 5.
+    -----------
+    df (pd.DataFrame):
+        The input DataFrame containing missing values to be imputed.
+
+    y (pd.Series or None, optional):
+        A categorical feature to group the data by before imputation. 
+        If None, imputation is performed on the entire DataFrame. Default is None.
+
+    k (int, optional):
+        The number of nearest neighbors to use for imputation. Default is 5.
 
     Returns:
-    pd.DataFrame: The DataFrame with missing values imputed. The imputed values are filled using KNN, with separate imputation for each group in 'y' if provided.
+    --------
+    pd.DataFrame:
+        The DataFrame with missing values imputed. The imputed values are filled 
+        using KNN, with separate imputation for each group in 'y' if provided.
     """
+
 
     continuous_features = df.select_dtypes(include='float').columns
     other_features = df.select_dtypes(exclude='float').columns
@@ -100,47 +111,74 @@ def knn_impute(df, y = None, k = 5):
 #<><><><><><><><><><><><><><><><><> RF-GAP Iter <><><><><><><><><><><><><><><><><>#
 #---------------------------------------------------------------------------------#
 
-# A single iteration of the RF-GAP imputations
-def proximity_impute_iteration(x, missing, proximities, return_nonmissing = False):
+def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False):
     """
-    Perform a single iteration of imputation using proximity scores,
+    Perform a single iteration of imputation using proximity scores, 
     filtering by the missing mask and re-normalizing proximities.
-    """
 
+    Parameters:
+    -----------
+    x (pd.DataFrame):
+        The input DataFrame with missing values that need to be imputed.
+
+    missing (pd.DataFrame or pd.Series):
+        A DataFrame or Series indicating missing values (True for missing, False for non-missing).
+
+    proximities (np.ndarray):
+        A matrix of proximity scores between rows, used to determine the 'closeness' of data points.
+
+    return_nonmissing (bool, optional):
+        Whether to return both the imputed values for missing data and the original values for non-missing data. 
+        Default is False, which only returns the imputed DataFrame with missing values filled.
+
+    Returns:
+    --------
+    pd.DataFrame:
+        The DataFrame with imputed values where the original missing values were filled based on proximity.
+        If `return_nonmissing` is True, it returns a tuple with two DataFrames:
+        - One with the imputed values for missing data only.
+        - One with imputed data for both missing and non-missing values (used for internal check for RF-GAP impute)
+    """
+    
     # Separate continuous and categorical features
     continuous_features = x.select_dtypes(include='float').columns
     other_features = x.select_dtypes(exclude='float').columns
 
+    # Create a copy of the input DataFrame to hold the imputed values
     x_imputed = x.copy()
 
-    # Handle continuous variables
+    # Impute continuous variables
     if len(continuous_features) > 0:
         for feature in continuous_features:
             continuous_values = x[feature].values
 
-            # Apply the missing mask to proximities
+            # Apply the missing mask to proximities (set proximities for non-missing values to 0)
             nonmissing_proximities = proximities * (~missing[feature]).astype(int).values
             normalized_proximities = normalize_rows(nonmissing_proximities)
 
+            # Perform imputation using the normalized proximities and continuous values
             x_imputed[feature] = np.dot(normalized_proximities, continuous_values)
 
-    # Handle categorical variables
+    # Impute categorical variables
     if len(other_features) > 0:
         for feature in other_features:
+            # One-hot encode the categorical feature
             other_features_encode = pd.get_dummies(x_imputed[feature])
 
             # Apply the missing mask to proximities
             nonmissing_proximities = proximities * (~missing[feature]).astype(int).values
             normalized_proximities = normalize_rows(nonmissing_proximities)
 
-            # Impute using normalized proximities
+            # Perform imputation by choosing the category with the highest proximity-weighted sum
             feature_imputed = np.argmax(np.dot(normalized_proximities, other_features_encode), axis=1)
             x_imputed[feature] = feature_imputed
 
+    # Return the result
     if return_nonmissing:
+        # Return a tuple with imputed values for missing and non-missing data
         return x.mask(missing, x_imputed), x.mask(~missing, x_imputed)
-        
-    # Mask the original missing values with imputed values
+    
+    # Otherwise, return the DataFrame with imputed missing values
     return x.mask(missing, x_imputed)
 
 
@@ -150,60 +188,110 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
 #-----------------------------------------------------------------------------------#
 
 
-def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization = True, 
-                 numeric_metric='rmse', categorical_metric='f1',
-                 internal_check = True, return_scores = False, **kwargs):
+def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=True, 
+                 numeric_metric='r2', categorical_metric='f1', internal_check=True, 
+                 return_scores=False, return_multi_impute=False,  **kwargs):
+    """
+    Perform RF-GAP imputation on a DataFrame using a Random Forest-based approach over multiple iterations.
 
+    Parameters:
+    -----------
+    x (pd.DataFrame):
+        The input DataFrame containing missing values to be imputed.
+
+    y (pd.Series or pd.DataFrame):
+        The target variable (used for supervised learning during imputation).
+
+    n_iters (int, optional):
+        The number of iterations for the imputation process. Default is 10.
+
+    initialization (str, optional):
+        The method for initializing imputation. Options are 'mean' or 'knn'.
+        Default is 'mean'.
+
+    global_initialization (bool, optional):
+        If True, the initialization method is applied globally (to the entire DataFrame). 
+        If False, initialization is applied per group defined by `y`. Default is True.
+
+    numeric_metric (str, optional):
+        The evaluation metric for continuous features during internal checks. Default is 'r2'.
+
+    categorical_metric (str, optional):
+        The evaluation metric for categorical features during internal checks. Default is 'f1'.
+
+    internal_check (bool, optional):
+        If True, the function performs internal checks and tracks metrics during each iteration. 
+        Default is True.
+
+    return_scores (bool, optional):
+        If True, returns the imputations along with the associated scores. Default is False.
+
+    return_multi_impute (bool, optional):
+        If True, returns the list of imputations for each iteration. Default is False.
+
+    **kwargs:
+        Additional arguments passed to the Random Forest model (`RFGAP`).
+
+    Returns:
+    --------
+    pd.DataFrame:
+        The imputed DataFrame with missing values filled using the RF-GAP method.
+        If `return_scores` is True, also returns a dictionary of the imputation scores.
+        If `return_multi_impute` is True, returns a list of imputations across iterations.
+    """
+
+    if return_multi_impute and not internal_check:
+        raise ValueError("return_multi_impute is only supported when internal_check is enabled.")
+    
+    # Get missing data mask
     missing = get_missing(x)
-    rf = RFGAP(y = y, matrix_type='dense', oob_score = True, **kwargs)
-
+    
+    # Initialize Random Forest model for RF-GAP imputation
+    rf = RFGAP(y=y, matrix_type='dense', oob_score=True, **kwargs)
+    
+    # Dictionary to store metrics during iterations
     scores = {
         'continuous': [],
         'categorical': [],
         'oob_scores': []
     }
 
-
+    # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
         x_imputed = mean_impute(x) if global_initialization else mean_impute(x, y)
-
-
     elif initialization == 'knn':
         x_imputed = knn_impute(x) if global_initialization else knn_impute(x, y)
 
-
+    # Store initial imputation
     imputations = [x_imputed]
-    
-  
-    # Iterative imputation
+
+    # Perform iterative imputation
     for _ in range(n_iters):
         rf.fit(x_imputed, y)
         scores['oob_scores'].append(rf.oob_score_)
         proximities = rf.get_proximities()
 
         if internal_check:
+            # Perform imputation using proximities and evaluate
+            x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True)
 
-            x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing = True)
-
-            # Evaluate after each iteration
             numeric_score, categorical_score = missing_metrics(
-                x, x_imputed_nonmissing, ~missing, numeric_metric = numeric_metric, categorical_metric = categorical_metric
+                x, x_imputed_nonmissing, ~missing, numeric_metric=numeric_metric, categorical_metric=categorical_metric
             )
 
+            # Store evaluation scores
             scores['continuous'].append(numeric_score)
             scores['categorical'].append(categorical_score)
-
             imputations.append(x_imputed)
-
         else:
-            x_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing = False)
-            imputations.append(x_imputed)
+            # Just perform imputation without evaluation
+            x_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False)
 
+    # Append final out-of-bag score
     scores['oob_scores'].append(rf.oob_score_)
 
-
     if internal_check:
-        
+        # Determine overall score based on the continuous and categorical metrics
         if not scores['continuous'][0]:
             overall_score = np.array(scores['categorical'])
         elif not scores['categorical'][0]:
@@ -213,12 +301,22 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization 
 
         best_idx = np.argmax(overall_score)
 
+        if return_multi_impute:
+            if return_scores:
+                return imputations[best_idx], imputations, scores
+            return imputations[best_idx], imputations
+
         if return_scores:
             return imputations[best_idx], scores
-        
+
         return imputations[best_idx]
 
+    if return_scores:
+        return x_imputed, scores
+    
     return x_imputed
+
+
 
 
 #-----------------------------------------------------------------------------------#

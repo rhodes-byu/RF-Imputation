@@ -2,28 +2,50 @@ from sklearn.metrics import (
     accuracy_score, f1_score, recall_score,
     r2_score, mean_squared_error, mean_absolute_error, mean_absolute_percentage_error
 )
+from sklearn.metrics.cluster import mutual_info_score
 
-from scipy.stats import entropy, wasserstein_distance
+
+from scipy.stats import entropy, wasserstein_distance, spearmanr, gaussian_kde
 import numpy as np
 import pandas as pd
-from sklearn.metrics.cluster import mutual_info_score
 from ot import sliced_wasserstein_distance
-from scipy.stats import spearmanr, entropy, gaussian_kde
 
 
 #----------------------------------------------------------------------------#
 #<><><><><><><><><><><><><> Instance-level Metrics <><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------#
 
-def instance_metrics(x, imputed, missing = None):
+def instance_metrics(x, imputed, missing=None):
+    """
+    Computes various metrics to evaluate the performance of imputation for both 
+    numeric and categorical features in a DataFrame.
 
+    Parameters:
+    - x (pd.DataFrame): The original DataFrame with the true values.
+    - imputed (pd.DataFrame): The DataFrame with imputed values.
+    - missing (pd.Series, optional): A boolean series indicating the missing values in `x`. 
+                                     Default is None, in which case the missing values are 
+                                     assumed to be NaN.
+
+    Returns:
+    - dict: A dictionary containing two keys:
+      - 'feature_scores': A dictionary with individual metrics for each feature.
+      - 'global_scores': A dictionary with average scores across all features.
+
+    Metrics Computed:
+    - For numeric features: R², RMSE, MAE, MAPE, Pearson correlation, Spearman correlation.
+    - For categorical features: Accuracy, F1 score, Sensitivity (recall), Mutual information.
+    """
+
+    # Default missing values mask if not provided
     if missing is None:
         missing = x.notnull()
 
-
+    # Identify numeric and categorical features
     numeric_features = x.select_dtypes(include=['float']).columns
     categorical_features = x.select_dtypes(exclude=['float']).columns
 
+    # Initialize dictionaries to store feature-wise and global scores
     feature_scores = {'numeric': {}, 'categorical': {}}
     global_scores = {'numeric': {}, 'categorical': {}}
 
@@ -40,6 +62,7 @@ def instance_metrics(x, imputed, missing = None):
             pearson_corr = np.nan
             spearman_corr = np.nan
 
+        # Store individual metrics for numeric features
         feature_scores['numeric'][feature] = {
             'R2': r2_score(true_values, imputed_values),
             'RMSE': mean_squared_error(true_values, imputed_values, squared=False),
@@ -54,6 +77,7 @@ def instance_metrics(x, imputed, missing = None):
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
 
+        # Store individual metrics for categorical features
         feature_scores['categorical'][feature] = {
             'Accuracy': accuracy_score(true_values, imputed_values),
             'F1': f1_score(true_values, imputed_values, average='weighted'),
@@ -61,7 +85,7 @@ def instance_metrics(x, imputed, missing = None):
             'Mutual Info': mutual_info_score(true_values, imputed_values),
         }
 
-    # Calculate global metrics
+    # Calculate global metrics for numeric features
     global_scores['numeric'] = {
         'Average R2': np.mean([scores['R2'] for scores in feature_scores['numeric'].values()]),
         'Average RMSE': np.mean([scores['RMSE'] for scores in feature_scores['numeric'].values()]),
@@ -71,6 +95,7 @@ def instance_metrics(x, imputed, missing = None):
         'Average Spearman': np.nanmean([scores['Spearman'] for scores in feature_scores['numeric'].values()]),
     }
 
+    # Calculate global metrics for categorical features
     global_scores['categorical'] = {
         'Average Accuracy': np.mean([scores['Accuracy'] for scores in feature_scores['categorical'].values()]),
         'Average F1': np.mean([scores['F1'] for scores in feature_scores['categorical'].values()]),
@@ -85,12 +110,6 @@ def instance_metrics(x, imputed, missing = None):
 #<><><><><><><><><><><><><> Feature-level Metrics <><><><><><><><><><><><><>#
 #---------------------------------------------------------------------------#
 
-
-
-from scipy.stats import entropy, gaussian_kde
-import numpy as np
-import pandas as pd
-from scipy.stats import wasserstein_distance
 
 def feature_metrics(x, imputed, missing=None):
     """
@@ -235,19 +254,45 @@ def joint_metrics(x, imputed, n_projections = 100):
 #<><><><><><><><><><><><><> Single Instance Metrics <><><><><><><><><><><><><>#
 #-----------------------------------------------------------------------------#
 
-# Returns a single metric for categorical and continuous variables. Used for RF-GAP internal check
+
 def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metric='accuracy'):
+    """
+    Computes a single metric for categorical and continuous variables to evaluate 
+    the performance of imputation. Used for internal checks in the RF-GAP method.
+
+    Parameters:
+    - x (pd.DataFrame): The original DataFrame with true values.
+    - imputed (pd.DataFrame): The DataFrame with imputed values.
+    - missing (pd.Series): A boolean Series indicating the missing values in `x`.
+    - numeric_metric (str): The metric used to evaluate imputation for numeric features. 
+                            Options are 'mse', 'r2', or 'rmse'. Default is 'mse'.
+    - categorical_metric (str): The metric used to evaluate imputation for categorical features.
+                                Options are 'accuracy' or 'f1'. Default is 'accuracy'.
+
+    Returns:
+    - tuple: A tuple containing two values:
+        - avg_numeric_metric (float or None): The average numeric metric across all numeric features, 
+                                              or None if there are no numeric features.
+        - avg_categorical_metric (float or None): The average categorical metric across all categorical features, 
+                                                  or None if there are no categorical features.
+
+    Notes:
+    - The numeric metrics computed can be 'Mean Squared Error' (MSE), 'R²', or 'Root Mean Squared Error' (RMSE).
+    - The categorical metrics computed can be 'Accuracy' or 'F1 Score' (weighted).
+    """
+    
+    # Identify numeric and non-numeric features
     numeric_features = x.select_dtypes(include=['float']).columns
     other_features = x.select_dtypes(exclude=['float']).columns
 
     numeric_metrics = {}
     categorical_metrics = {}
 
-
+    # Compute metrics for numeric features
     for feature in numeric_features:
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
-        
+
         if numeric_metric.lower() == 'mse':
             numeric_metrics[feature] = mean_squared_error(true_values, imputed_values)
         elif numeric_metric.lower() == 'r2':
@@ -255,19 +300,19 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
         elif numeric_metric.lower() == 'rmse':
             numeric_metrics[feature] = mean_squared_error(true_values, imputed_values, squared=False)
 
-
+    # Compute metrics for categorical features
     for feature in other_features:
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
-        
+
         if categorical_metric.lower() == 'accuracy':
             categorical_metrics[feature] = accuracy_score(true_values, imputed_values)
         elif categorical_metric.lower() == 'f1':
             categorical_metrics[feature] = f1_score(true_values, imputed_values, average='weighted')
 
-
-    # Calculate averages
+    # Calculate averages for numeric and categorical metrics
     avg_numeric_metric = np.mean(list(numeric_metrics.values())) if numeric_metrics else None
     avg_categorical_metric = np.mean(list(categorical_metrics.values())) if categorical_metrics else None
 
     return avg_numeric_metric, avg_categorical_metric
+
