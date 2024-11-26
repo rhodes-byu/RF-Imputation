@@ -241,8 +241,8 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     --------
     pd.DataFrame:
         The imputed DataFrame with missing values filled using the RF-GAP method.
-        If `return_scores` is True, also returns a dictionary of the imputation scores.
-        If `return_multi_impute` is True, returns a list of imputations across iterations.
+        If `return_scores` is True, also returns a dictionary of the imputation scores (imputed_values, scores).
+        If `return_multi_impute` is True, returns a list of imputations across iterations (imputed_values, multiple_imputations, scores).
     """
 
     if return_multi_impute and not internal_check:
