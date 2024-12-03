@@ -5,14 +5,18 @@ import numpy as np
 #<><><><><><><><><><><><><> Missing Data Transform <><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------#
 
-def missing_prep_transform(data, continuous_transform='standardize', categorical_transform='encode'):
+import pandas as pd
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
 
+def missing_prep_transform(train_data, test_data=None, continuous_transform='standardize', categorical_transform='encode'):
     """
     Preprocesses a DataFrame by handling missing values and applying transformations
     to continuous and categorical features.
 
     Parameters:
-    - data (pd.DataFrame): The input DataFrame to be transformed.
+    - train_data (pd.DataFrame): The input DataFrame for training to be transformed.
+    - test_data (pd.DataFrame): An optional test DataFrame to be transformed using the
+                                 scaling model fit on the training data.
     - continuous_transform (str): The transformation method for continuous features. 
                                   Options are 'standardize' or 'normalize'. Default is 'standardize'.
     - categorical_transform (str): The transformation method for categorical features.
@@ -20,40 +24,51 @@ def missing_prep_transform(data, continuous_transform='standardize', categorical
                                     Default is 'encode'.
 
     Returns:
-    - pd.DataFrame: The transformed DataFrame with processed continuous and categorical features.
-
-    Raises:
-    - ValueError: If `continuous_transform` is not 'standardize' or 'normalize', or if 
-                  `categorical_transform` is not 'encode' or 'onehot'.
+    - tuple: A tuple containing:
+        - pd.DataFrame: The transformed training DataFrame.
+        - pd.DataFrame: The transformed test DataFrame (if provided).
     """
-
     # Identify continuous and other features (non-continuous)
-    continuous_features = data.select_dtypes(include='float').columns
-    other_features = data.select_dtypes(exclude='float').columns
+    continuous_features = train_data.select_dtypes(include='float').columns
+    other_features = train_data.select_dtypes(exclude='float').columns
 
-    # Process continuous features
+    # Initialize scalers
+    scaler = None
+    if continuous_transform == 'standardize':
+        scaler = StandardScaler()
+    elif continuous_transform == 'normalize':
+        scaler = MinMaxScaler()
+    else:
+        raise ValueError("continuous_transform must be 'standardize' or 'normalize'")
+
+    # Process continuous features in training data
     if len(continuous_features) > 0:
-        if continuous_transform == 'standardize':
-            # Standardize continuous features (z-score normalization)
-            data[continuous_features] = data[continuous_features].transform(lambda x: (x - x.mean()) / x.std())
-        elif continuous_transform == 'normalize':
-            # Normalize continuous features to the range [0, 1]
-            data[continuous_features] = data[continuous_features].transform(lambda x: (x - x.min()) / (x.max() - x.min()))
-        else:
-            raise ValueError("continuous_transform must be 'standardize' or 'normalize'")
+        train_data[continuous_features] = scaler.fit_transform(train_data[continuous_features])
+        if test_data is not None:
+            test_data[continuous_features] = scaler.transform(test_data[continuous_features])
 
     # Process categorical features
     if len(other_features) > 0:
         if categorical_transform == 'encode':
             # Integer encoding for categorical features
-            data[other_features] = data[other_features].transform(lambda x: pd.Categorical(x).codes)
+            for feature in other_features:
+                train_data[feature] = pd.Categorical(train_data[feature]).codes
+                if test_data is not None:
+                    # Ensure test data categories align with training data
+                    test_data[feature] = pd.Categorical(test_data[feature], 
+                                                        categories=train_data[feature].cat.categories).codes
         elif categorical_transform == 'onehot':
             # One-hot encoding for categorical features
-            data = pd.get_dummies(data, columns=other_features)
+            train_data = pd.get_dummies(train_data, columns=other_features)
+            if test_data is not None:
+                test_data = pd.get_dummies(test_data, columns=other_features)
+                # Align test_data columns with train_data columns
+                test_data = test_data.reindex(columns=train_data.columns, fill_value=0)
         else:
             raise ValueError("categorical_transform must be 'encode' or 'onehot'")
 
-    return data
+    return (train_data, test_data) if test_data is not None else train_data
+
 
 
 
