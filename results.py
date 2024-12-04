@@ -15,6 +15,8 @@ import sklearn.neighbors._base
 import sys
 sys.modules['sklearn.neighbors.base'] = sklearn.neighbors._base
 from missingpy import MissForest 
+from joblib import Parallel, delayed
+
 
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Load Dataset <><><><><><><><><><><><><><><><><>#
@@ -33,18 +35,23 @@ from missingpy import MissForest
 #----------------------------------------------------------------------------------#
 
 datasets = []
+dataset_metrics = []
 random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606]
 percents_removed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75]
+
+# Create a list of (pct, seed) tuples
+params = [(pct, seed) for seed in random_seeds for pct in percents_removed]
 
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><><> Run Methods <><><><><><><><><><><><><><><><><#
 #----------------------------------------------------------------------------------#
 
-metric_df = pd.DataFrame(columns=['dataset', 'random_state', 'method', 'parameters', 'R2', 'F1', 'RMSE', 'divergence', 'initialization'])
+for name in datasets:
 
-# for name in datasets:
-for pct in percents_removed:
-    for seed in random_seeds:
+    # Save a metric dataframe for each dataset
+    metric_df{name} = pd.DataFrame(columns=['dataset', 'random_state', 'pct removed', 'method', 'initialization', 'supervision', 'parameters', 'R2', 'F1', 'RMSE', 'divergence'])
+
+    def loop(pct, seed):
         print(f"Running with random seed {seed} and {pct*100}% missing data")
 
         # dataset = pd.read_csv(f'datasets/{name}.csv')
@@ -52,36 +59,41 @@ for pct in percents_removed:
 
         df_missing, x_train, x_test, y_train, y_test = get_missing_df(dataset)
 
+        missing = df_missing.isnull()
+
         global_median_df = run_global_median(df_missing)
+        global_median_inst_metrics = instance_metrics(x_train, global_median_df, missing)
+        global_median_feat_metrics = feature_metrics(x_train, global_median_df, missing)
+        global_median_joint_metrics = joint_metrics(x_train, global_median_df)
 
         class_median_df = run_class_median(df_missing, y_train)
+        class_median_inst_metrics = instance_metrics(x_train, class_median_df, missing)
+        class_median_feat_metrics = feature_metrics(x_train, class_median_df, missing)
+        class_median_joint_metrics = joint_metrics(x_train, class_median_df)
 
         missforest_df = run_missforest(df_missing)
+        missforest_inst_metrics = instance_metrics(x_train, missforest_df, missing)
+        missforest_feat_metrics = feature_metrics(x_train, missforest_df, missing)
+        missforest_joint_metrics = joint_metrics(x_train, missforest_df)
         
         knn_df = run_knn(df_missing, k=5)
+        knn_inst_metrics = instance_metrics(x_train, knn_df, missing)
+        knn_feat_metrics = feature_metrics(x_train, knn_df, missing)
+        knn_joint_metrics = joint_metrics(x_train, knn_df)
 
         mice_df = run_mice(df_missing)
+        mice_inst_metrics = instance_metrics(x_train, mice_df, missing)
+        mice_feat_metrics = feature_metrics(x_train, mice_df, missing)
+        mice_joint_metrics = joint_metrics(x_train, mice_df)
 
         rfgap_df = rfgap_impute(x=df_missing, y=y_train, global_initialization=False, internal_check=True)
+        rfgap_inst_metrics = instance_metrics(x_train, rfgap_df, missing)
+        rfgap_feat_metrics = feature_metrics(x_train, rfgap_df, missing)
+        rfgap_joint_metrics = joint_metrics(x_train, rfgap_df)
 
-        # Optionally, save the results to files
-        global_median_df.to_csv(f'global_median_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-        class_median_df.to_csv(f'class_median_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-        missforest_df.to_csv(f'missforest_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-        knn_df.to_csv(f'knn_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-        mice_df.to_csv(f'mice_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-        rfgap_df.to_csv(f'rfgap_df_seed{seed}_pct{int(pct*100)}.csv', index=False)
-
+        # Append metrics to a dictionary for each method, put those dictionaries in a list
+    
+# Run the loop function in parallel
+Parallel(n_jobs=-1)(delayed(loop)(pct, seed) for pct, seed in params)
 
 #----------------------------------------------------------------------------------#
-
-# Where do we want to go from here? 
-
-# We talked about a dataframe that has things like random_state, method, parameters, R2, F1, RMSE, divergence measures, initialization method
-
-# For each dataset, we have 10 random seeds and 6 percentages removed, so 60 dataframes per method. Right now, there are 6 methods, so 360 dataframes. We talked about 
-# adding global and class based initialization for all methods, so that would be put us up to 600 dataframes per dataset. Then, if we run 10-15 datasets, we're looking 
-# at 6000-9000 dataframes. We could then loop through all of them, calculate the metrics, and each run would become a row in the metric dataframe. Or we could do it
-# as we go, and append to the metric dataframe.
-
-# Is there a better way to do this?
