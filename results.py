@@ -32,6 +32,7 @@ from missingpy import MissForest
 #<><><><><><><><><><><><><><><><> Define Parameters <><><><><><><><><><><><><><><><#
 #----------------------------------------------------------------------------------#
 
+datasets = []
 random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606]
 percents_removed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75]
 
@@ -39,10 +40,14 @@ percents_removed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75]
 #<><><><><><><><><><><><><><><><><><> Run Methods <><><><><><><><><><><><><><><><><#
 #----------------------------------------------------------------------------------#
 
+metric_df = pd.DataFrame(columns=['dataset', 'random_state', 'method', 'parameters', 'R2', 'F1', 'RMSE', 'divergence', 'initialization'])
+
+# for name in datasets:
 for pct in percents_removed:
     for seed in random_seeds:
         print(f"Running with random seed {seed} and {pct*100}% missing data")
 
+        # dataset = pd.read_csv(f'datasets/{name}.csv')
         dataset = pd.read_csv('datasets/iris.csv')
 
         df_missing, x_train, x_test, y_train, y_test = get_missing_df(dataset)
@@ -71,11 +76,12 @@ for pct in percents_removed:
 #----------------------------------------------------------------------------------#
 
 # Where do we want to go from here? 
-# We could run that code across all datasets, compile them, and then compare results
-# Or we could get the results as we go, store them in a dictionary, and then compare them
+
 # We talked about a dataframe that has things like random_state, method, parameters, R2, F1, RMSE, divergence measures, initialization method
 
 # For each dataset, we have 10 random seeds and 6 percentages removed, so 60 dataframes per method. Right now, there are 6 methods, so 360 dataframes. We talked about 
 # adding global and class based initialization for all methods, so that would be put us up to 600 dataframes per dataset. Then, if we run 10-15 datasets, we're looking 
-# at 6000-9000 dataframes. We could then loop through all of them, calculate the metrics, and each run would become a row in the metric dataframe. 
+# at 6000-9000 dataframes. We could then loop through all of them, calculate the metrics, and each run would become a row in the metric dataframe. Or we could do it
+# as we go, and append to the metric dataframe.
+
 # Is there a better way to do this?
