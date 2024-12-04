@@ -57,7 +57,7 @@ for pct in percents_removed:
         class_median_df = run_class_median(df_missing, y_train)
 
         missforest_df = run_missforest(df_missing)
-
+        
         knn_df = run_knn(df_missing, k=5)
 
         mice_df = run_mice(df_missing)
