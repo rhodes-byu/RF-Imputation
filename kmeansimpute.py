@@ -4,14 +4,14 @@ import numpy as np
 import pandas as pd
 
 
-def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
+def kmeans_impute(x, y = None, k = None, threshold = 1e-4, max_iter = 100, p = 2,
                         impute_method = 'weighted', return_centroids = False, random_state = 42):
     """
     Perform K-Means-based imputation using the CMIWD algorithm.
 
     Parameters:
     -----------
-    df (pd.DataFrame):
+    x (pd.DataFrame):
         The input DataFrame containing missing values. Columns can contain numerical 
         or categorical data. Missing values should be represented as NaN.
 
@@ -80,9 +80,9 @@ def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
         raise ValueError("Either `y` or `k` must be specified.")
 
     # Separate complete and incomplete instances
-    complete_instances = df.dropna().values
-    incomplete_indices = df[df.isnull().any(axis=1)].index
-    incomplete_instances = df.loc[incomplete_indices].values
+    complete_instances = x.dropna().values
+    incomplete_indices = x[x.isnull().any(axis=1)].index
+    incomplete_instances = x.loc[incomplete_indices].values
 
     # Step 1: Arbitrarily select k complete instances as initial centroids
     np.random.seed(random_state)
@@ -95,7 +95,7 @@ def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
         cluster_assignments = []
         cluster_distances = []
         
-        for instance in df.values:
+        for instance in x.values:
             if pd.notna(instance).all():  # Complete instance
                 instance = instance.astype('float64')
                 distances = np.linalg.norm(centroids - instance, axis=1, ord=p)
@@ -115,9 +115,9 @@ def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
         new_centroids = []
         for cluster_id in range(k):
             cluster_members = [
-                df.values[i]
-                for i in range(len(df))
-                if cluster_assignments[i] == cluster_id and pd.notna(df.values[i]).all()
+                x.values[i]
+                for i in range(len(x))
+                if cluster_assignments[i] == cluster_id and pd.notna(x.values[i]).all()
             ]
             if cluster_members:
                 new_centroids.append(np.mean(cluster_members, axis=0))
@@ -134,12 +134,12 @@ def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
             break
 
     # Step 3: Impute missing values
-    df_imputed = df.copy()
-    df_imputed = df_imputed.astype('float64')
+    x_imputed = x.copy()
+    x_imputed = x_imputed.astype('float64')
 
 
     for idx in incomplete_indices:
-        row = df.iloc[idx].values
+        row = x.iloc[idx].values
         cluster_id = cluster_assignments[idx]
 
         # Find nearest complete instance in the same cluster
@@ -168,18 +168,18 @@ def kmeans_impute(df, y=None, k=None, threshold=1e-4, max_iter=100, p=2,
                 centroid_value = centroids[cluster_id, j]
 
                 if impute_method == 'weighted':
-                    df_imputed.iloc[idx, j] = (nearest_instance[j] + centroid_value) / 2
+                    x_imputed.iloc[idx, j] = (nearest_instance[j] + centroid_value) / 2
                 elif impute_method == 'nearest':
-                    df_imputed.iloc[idx, j] = nearest_instance[j]
+                    x_imputed.iloc[idx, j] = nearest_instance[j]
                 elif impute_method == 'centroid':
-                    df_imputed.iloc[idx, j] = centroid_value
+                    x_imputed.iloc[idx, j] = centroid_value
 
     # For integer vals:
-    for col in df_imputed.columns:
-        if df[col].dtype != 'float':
-            df_imputed[col] = df_imputed[col].round().astype(df[col].dtype)
+    for col in x_imputed.columns:
+        if x[col].dtype != 'float':
+            x_imputed[col] = x_imputed[col].round().astype(x[col].dtype)
 
     if return_centroids:
-        return df_imputed, centroids, cluster_assignments
+        return x_imputed, centroids, cluster_assignments
 
-    return df_imputed
+    return x_imputed
