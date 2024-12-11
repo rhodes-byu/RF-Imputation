@@ -216,7 +216,7 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
     if return_nonmissing:
 
         if x_test is not None:
-            return x.mask(missing, x_imputed), x.mask(~missing, x_imputed), x_test.mask(missing_test, x_test_imputed)
+            return x.mask(missing, x_imputed), x.mask(~missing, x_imputed), x_test.mask(missing_test, x_test_imputed) # Does the second return need any mask? Probably not, but doesn't hurt current purpose.
 
         # Return a tuple with imputed values for missing and non-missing data
         return x.mask(missing, x_imputed), x.mask(~missing, x_imputed)
