@@ -160,9 +160,6 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
     # Create a copy of the input DataFrame to hold the imputed values
     x_imputed = x.copy()
 
-
-
-    # TODO: Check all test functions
     if x_test is not None:
         x_test_imputed = x_test.copy()
 
@@ -180,8 +177,6 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
             # Perform imputation using the normalized proximities and continuous values
             x_imputed[feature] = np.dot(normalized_proximities, continuous_values)
 
-
-            # TODO: Not yet tested.
             if x_test is not None:
                 mask = (~missing[feature]).astype(int).values
 
@@ -209,8 +204,6 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
             feature_imputed = np.argmax(np.dot(normalized_proximities, other_features_encode), axis = 1)
             x_imputed[feature] = feature_imputed
 
-
-            # TODO: Not yet tested.
             if x_test is not None:
                 other_features_encode_test = pd.get_dummies(x_test_imputed[feature])
                 nonmissing_test_proximities = proximities_test * (~missing[feature]).astype(int).values
@@ -232,9 +225,6 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
 
     
     # Otherwise, return the DataFrame with imputed missing values
-
-
-    # TODO: Not yet tested.
     if x_test is not None:
         return x.mask(missing, x_imputed), x_test.mask(missing_test, x_test_imputed)
 
@@ -308,17 +298,8 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     # Get missing data mask
     missing = get_missing(x)
 
-
-
-
-
-    # TODO: Check all x_test functions
     if x_test is not None:
         missing_test = get_missing(x_test)
-
-
-
-
     
     # Initialize Random Forest model for RF-GAP imputation
     rf = RFGAP(y = y, matrix_type = 'dense', oob_score = True, **kwargs)
@@ -340,12 +321,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     elif initialization == 'knn':
         x_imputed = knn_impute(x) if global_initialization else knn_impute(x, y)
 
-
-
-
-
-
-    # Initialize test set imputation TODO: Check test functions; currently not set up for y_test (generally unknown)
     if x_test is not None:
         if initialization == 'mean':
             x_test_imputed = mean_impute(x_test) if global_initialization else mean_impute(x_test)
@@ -376,8 +351,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         if internal_check:
             # Perform imputation using proximities and evaluate
 
-
-            # TODO: Check this
             if x_test is not None:
                 x_imputed, x_imputed_nonmissing, x_test_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True, x_test = x_test_imputed, missing_test = missing_test, proximities_test = proximities_test)
 
@@ -395,7 +368,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
             imputations.append(x_imputed)
 
         else:
-            # TODO: Check this.
             # Just perform imputation without evaluation
             if x_test is not None:
                 x_imputed, x_test_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False, x_test = x_test_imputed, missing_test = missing_test, proximities_test = proximities_test)
@@ -406,8 +378,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     # Append final out-of-bag score
     scores['oob_scores'].append(rf.oob_score_)
 
-
-    # Need to make sure returns are correct when including x_test
     if internal_check:
         if not scores['continuous'][0]:
             overall_score = np.array(scores['categorical'])
