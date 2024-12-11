@@ -4,12 +4,13 @@ import numpy as np
 from rfgap import RFGAP
 from missingmetrics import missing_metrics
 
-
+# TODO: Extend RF-GAP imputation to test set.
+# TODO: Return RF from best model?
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Mean Impute <><><><><><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------------#
 
-def mean_impute(df, y=None):
+def mean_impute(df, statisitcs = 'mean', y=None):
 
     """
     Perform mean imputation on continuous variables and mode imputation on categorical variables.
@@ -37,14 +38,21 @@ def mean_impute(df, y=None):
     if y is None or y.dtype == 'float': # Maybe a better check for continuous variables?
 
         if len(continuous_features) > 0:
-            df_imp[continuous_features] = df_imp[continuous_features].transform(lambda x: x.fillna(x.mean()))
+            if statisitcs == 'mean':
+                df_imp[continuous_features] = df_imp[continuous_features].transform(lambda x: x.fillna(x.mean()))
+
+            elif statisitcs == 'median':
+                df_imp[continuous_features] = df_imp[continuous_features].transform(lambda x: x.fillna(x.median()))
 
         if len(other_features) > 0:
             df_imp[other_features] = df_imp[other_features].transform(lambda x: x.fillna(x.mode()[0]))
 
     else:
         if len(continuous_features) > 0:
-            df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.mean()))
+            if statisitcs == 'mean':
+                df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.mean()))
+            elif statisitcs == 'median':
+                df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.median()))
             
         if len(other_features) > 0:
             df_imp[other_features] = df_imp.groupby(y)[other_features].transform(lambda x: x.fillna(x.mode()[0]))
@@ -116,7 +124,7 @@ def knn_impute(df, y = None, k = 5):
 #<><><><><><><><><><><><><><><><><> RF-GAP Iter <><><><><><><><><><><><><><><><><>#
 #---------------------------------------------------------------------------------#
 
-def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False):
+def proximity_impute_iteration(x, missing, proximities, return_nonmissing = False, x_test = None, missing_test = None, proximities_test = None):
     """
     Perform a single iteration of imputation using proximity scores, 
     filtering by the missing mask and re-normalizing proximities.
@@ -152,6 +160,14 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False)
     # Create a copy of the input DataFrame to hold the imputed values
     x_imputed = x.copy()
 
+
+
+    # TODO: Check all test functions
+    if x_test is not None:
+        x_test_imputed = x_test.copy()
+
+
+
     # Impute continuous variables
     if len(continuous_features) > 0:
         for feature in continuous_features:
@@ -164,6 +180,15 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False)
             # Perform imputation using the normalized proximities and continuous values
             x_imputed[feature] = np.dot(normalized_proximities, continuous_values)
 
+
+            # TODO: Not yet tested.
+            if x_test is not None:
+                nonmissing_test_proximities = proximities_test * (~missing_test[feature]).astype(int).values
+                normalized_test_proximities = normalize_rows(nonmissing_test_proximities)
+                x_test_imputed[feature] = np.dot(normalized_test_proximities, x_test[feature].values)
+
+
+
     # Impute categorical variables
     if len(other_features) > 0:
         for feature in other_features:
@@ -175,15 +200,38 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False)
             normalized_proximities = normalize_rows(nonmissing_proximities)
 
             # Perform imputation by choosing the category with the highest proximity-weighted sum
-            feature_imputed = np.argmax(np.dot(normalized_proximities, other_features_encode), axis=1)
+            feature_imputed = np.argmax(np.dot(normalized_proximities, other_features_encode), axis = 1)
             x_imputed[feature] = feature_imputed
+
+
+            # TODO: Not yet tested.
+            if x_test is not None:
+                other_features_encode_test = pd.get_dummies(x_test_imputed[feature])
+                nonmissing_test_proximities = proximities_test * (~missing_test[feature]).astype(int).values
+                normalized_test_proximities = normalize_rows(nonmissing_test_proximities)
+                feature_imputed_test = np.argmax(np.dot(normalized_test_proximities, other_features_encode_test), axis = 1)
+                x_test_imputed[feature] = feature_imputed_test
+
+
 
     # Return the result
     if return_nonmissing:
+
+        if x_test is not None:
+            return x.mask(missing, x_imputed), x.mask(~missing, x_imputed), x_test_imputed
+
         # Return a tuple with imputed values for missing and non-missing data
         return x.mask(missing, x_imputed), x.mask(~missing, x_imputed)
+
+
     
     # Otherwise, return the DataFrame with imputed missing values
+
+
+    # TODO: Not yet tested.
+    if x_test is not None:
+        return x.mask(missing, x_imputed), x_test.mask(missing_test, x_test_imputed)
+
     return x.mask(missing, x_imputed)
 
 
@@ -195,7 +243,7 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing=False)
 
 def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=True, 
                  numeric_metric='r2', categorical_metric='f1', internal_check=True, 
-                 return_scores=False, return_multi_impute=False,  **kwargs):
+                 return_scores=False, return_multi_impute=False,  x_test = None, **kwargs):
     """
     Perform RF-GAP imputation on a DataFrame using a Random Forest-based approach over multiple iterations.
 
@@ -234,6 +282,9 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     return_multi_impute (bool, optional):
         If True, returns the list of imputations for each iteration. Default is False.
 
+    x_test (pd.DataFrame, optional):
+        The test set to impute using the trained RF-GAP model. Default is None.
+
     **kwargs:
         Additional arguments passed to the Random Forest model (`RFGAP`).
 
@@ -250,9 +301,21 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     
     # Get missing data mask
     missing = get_missing(x)
+
+
+
+
+
+    # TODO: Check all x_test functions
+    if x_test is not None:
+        missing_test = get_missing(x_test)
+
+
+
+
     
     # Initialize Random Forest model for RF-GAP imputation
-    rf = RFGAP(y=y, matrix_type='dense', oob_score=True, **kwargs)
+    rf = RFGAP(y = y, matrix_type = 'dense', oob_score = True, **kwargs)
     
     # Dictionary to store metrics during iterations
     scores = {
@@ -263,10 +326,34 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
 
     # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
-        x_imputed = mean_impute(x) if global_initialization else mean_impute(x, y)
+        x_imputed = mean_impute(x) if global_initialization else mean_impute(x, y = y)
+
+    elif initialization == 'median':
+        x_imputed = mean_impute(x, statistic = 'median') if global_initialization else median_impute(x, statistic = 'median', y = y)
 
     elif initialization == 'knn':
         x_imputed = knn_impute(x) if global_initialization else knn_impute(x, y)
+
+
+
+
+
+
+    # Initialize test set imputation TODO: Check test functions; currently not set up for y_test (generally unknown)
+    if x_test is not None:
+        if initialization == 'mean':
+            x_test_imputed = mean_impute(x_test) if global_initialization else mean_impute(x_test)
+
+        elif initialization == 'median':
+            x_test_imputed = mean_impute(x_test, statistic = 'median') if global_initialization else median_impute(x_test, statistic = 'median')
+
+        elif initialization == 'knn':
+            x_test_imputed = knn_impute(x_test) if global_initialization else knn_impute(x_test)
+
+
+
+
+
 
     # Store initial imputation
     imputations = [x_imputed]
@@ -292,6 +379,18 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         else:
             # Just perform imputation without evaluation
             x_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False)
+
+
+
+
+
+        if x_test is not None:
+            # TODO: this will not currently work as intended. Need to add argument for x_test in the iteration function.
+            proximities_test = rf.prox_extend(x_test_imputed)
+            x_test_imputed = proximity_impute_iteration(x_test_imputed, missing_test, proximities_test, return_nonmissing = False)
+
+
+
 
     # Append final out-of-bag score
     scores['oob_scores'].append(rf.oob_score_)
@@ -325,9 +424,9 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
 
 
 
-#-----------------------------------------------------------------------------------#
+#-----------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Helpers <><><><><><><><><><><><><><><><><>#
-#-----------------------------------------------------------------------------------#
+#-----------------------------------------------------------------------------#
 
 def normalize_rows(matrix):
     """
