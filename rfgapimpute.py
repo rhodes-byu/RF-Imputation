@@ -4,7 +4,6 @@ import numpy as np
 from rfgap import RFGAP
 from missingmetrics import missing_metrics
 
-# TODO: Extend RF-GAP imputation to test set.
 # TODO: Return RF from best model?
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Mean Impute <><><><><><><><><><><><><><><><><>#
