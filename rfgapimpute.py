@@ -183,9 +183,15 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
 
             # TODO: Not yet tested.
             if x_test is not None:
-                nonmissing_test_proximities = proximities_test * (~missing_test[feature]).astype(int).values
+                mask = (~missing[feature]).astype(int).values
+
+                # Apply the mask (broadcasted across rows)
+                nonmissing_test_proximities = proximities_test * mask
                 normalized_test_proximities = normalize_rows(nonmissing_test_proximities)
-                x_test_imputed[feature] = np.dot(normalized_test_proximities, x_test[feature].values)
+
+                # Compute the imputed values
+                x_test_imputed[feature] = np.dot(normalized_test_proximities, continuous_values)
+
 
 
 
@@ -207,9 +213,9 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
             # TODO: Not yet tested.
             if x_test is not None:
                 other_features_encode_test = pd.get_dummies(x_test_imputed[feature])
-                nonmissing_test_proximities = proximities_test * (~missing_test[feature]).astype(int).values
+                nonmissing_test_proximities = proximities_test * (~missing[feature]).astype(int).values
                 normalized_test_proximities = normalize_rows(nonmissing_test_proximities)
-                feature_imputed_test = np.argmax(np.dot(normalized_test_proximities, other_features_encode_test), axis = 1)
+                feature_imputed_test = np.argmax(np.dot(normalized_test_proximities, other_features_encode), axis = 1)
                 x_test_imputed[feature] = feature_imputed_test
 
 
@@ -364,9 +370,20 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         scores['oob_scores'].append(rf.oob_score_)
         proximities = rf.get_proximities()
 
+        if x_test is not None:
+            proximities_test = rf.prox_extend(x_test_imputed)
+
         if internal_check:
             # Perform imputation using proximities and evaluate
-            x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True)
+
+
+            # TODO: Check this
+            if x_test is not None:
+                x_imputed, x_imputed_nonmissing, x_test_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True, x_test = x_test_imputed, missing_test = missing_test, proximities_test = proximities_test)
+
+            else:
+                x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True)
+
 
             numeric_score, categorical_score = missing_metrics(
                 x, x_imputed_nonmissing, ~missing, numeric_metric=numeric_metric, categorical_metric=categorical_metric
@@ -376,27 +393,22 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
             scores['continuous'].append(numeric_score)
             scores['categorical'].append(categorical_score)
             imputations.append(x_imputed)
+
         else:
+            # TODO: Check this.
             # Just perform imputation without evaluation
+            if x_test is not None:
+                x_imputed, x_test_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False, x_test = x_test_imputed, missing_test = missing_test, proximities_test = proximities_test)
+
             x_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False)
-
-
-
-
-
-        if x_test is not None:
-            # TODO: this will not currently work as intended. Need to add argument for x_test in the iteration function.
-            proximities_test = rf.prox_extend(x_test_imputed)
-            x_test_imputed = proximity_impute_iteration(x_test_imputed, missing_test, proximities_test, return_nonmissing = False)
-
-
 
 
     # Append final out-of-bag score
     scores['oob_scores'].append(rf.oob_score_)
 
+
+    # Need to make sure returns are correct when including x_test
     if internal_check:
-        # Determine overall score based on the continuous and categorical metrics
         if not scores['continuous'][0]:
             overall_score = np.array(scores['categorical'])
         elif not scores['categorical'][0]:
@@ -408,17 +420,31 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
 
         if return_multi_impute:
             if return_scores:
-                return imputations[best_idx], imputations, scores
+                return_values = [imputations[best_idx], imputations, scores]
+                if x_test is not None:
+                    return_values.append(x_test_imputed)
+                return tuple(return_values)
             return imputations[best_idx], imputations
 
         if return_scores:
-            return imputations[best_idx], scores
+            return_values = [imputations[best_idx], scores]
+            if x_test is not None:
+                return_values.append(x_test_imputed)
+            return tuple(return_values)
 
+        if x_test is not None:
+            return imputations[best_idx], x_test_imputed
         return imputations[best_idx]
 
     if return_scores:
-        return x_imputed, scores
-    
+        return_values = [x_imputed, scores]
+        if x_test is not None:
+            return_values.append(x_test_imputed)
+        return tuple(return_values)
+
+    if x_test is not None:
+        return x_imputed, x_test_imputed
+
     return x_imputed
 
 
