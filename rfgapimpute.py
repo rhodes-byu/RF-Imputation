@@ -254,7 +254,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         The number of iterations for the imputation process. Default is 10.
 
     initialization (str, optional):
-        The method for initializing imputation. Options are 'mean', 'knn', and 'median'.
+        The method for initializing imputation. Options are 'mean', 'median', and 'knn'.
         Default is 'mean'.
 
     global_initialization (bool, optional):

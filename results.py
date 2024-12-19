@@ -9,91 +9,201 @@ from sklearn.neighbors import NearestNeighbors
 from missingmetrics import missing_metrics, instance_metrics, feature_metrics, joint_metrics
 from rfgapimpute import mean_impute, knn_impute, rfgap_impute
 from preprocessing import missing_prep_transform, train_test, remove_mcar, get_missing_df
-from methods import median_impute_global, median_impute_class, run_global_median, run_class_median, run_missforest, run_knn, run_mice
+from methods import run_median, run_missforest, run_knn, run_mice
 
 import sklearn.neighbors._base 
 import sys
 sys.modules['sklearn.neighbors.base'] = sklearn.neighbors._base
 from missingpy import MissForest 
 from joblib import Parallel, delayed
+from multiprocessing import Manager
+import json
 
 
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Load Dataset <><><><><><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------------#
 
-# dataset = pd.read_csv('datasets/iris.csv')
+def loop(pct, seed, name):
+    try:
+        dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/classification/{name}.csv')
 
-#----------------------------------------------------------------------------------#
-#<><><><><><><><><><><><><><><><> Missing Dataframe <><><><><><><><><><><><><><><><#
-#----------------------------------------------------------------------------------#
+        df_missing, x_train, x_test, y_train, y_test = get_missing_df(dataset, pct, seed)
 
-# df_missing, x_train, x_test, y_train, y_test = get_missing_df(dataset)
-
-#----------------------------------------------------------------------------------#
-#<><><><><><><><><><><><><><><><> Define Parameters <><><><><><><><><><><><><><><><#
-#----------------------------------------------------------------------------------#
-
-datasets = []
-dataset_metrics = []
-random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606]
-percents_removed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75]
-
-# Create a list of (pct, seed) tuples
-params = [(pct, seed) for seed in random_seeds for pct in percents_removed]
-
-#----------------------------------------------------------------------------------#
-#<><><><><><><><><><><><><><><><><><> Run Methods <><><><><><><><><><><><><><><><><#
-#----------------------------------------------------------------------------------#
-
-for name in datasets:
-
-    # Save a metric dataframe for each dataset
-    metric_df{name} = pd.DataFrame(columns=['dataset', 'random_state', 'pct removed', 'method', 'initialization', 'supervision', 'parameters', 'R2', 'F1', 'RMSE', 'divergence'])
-
-    def loop(pct, seed):
-        print(f"Running with random seed {seed} and {pct*100}% missing data")
-
-        # dataset = pd.read_csv(f'datasets/{name}.csv')
-        dataset = pd.read_csv('datasets/iris.csv')
-
-        df_missing, x_train, x_test, y_train, y_test = get_missing_df(dataset)
+        print(df_missing.dtypes)
 
         missing = df_missing.isnull()
 
-        global_median_df = run_global_median(df_missing)
-        global_median_inst_metrics = instance_metrics(x_train, global_median_df, missing)
-        global_median_feat_metrics = feature_metrics(x_train, global_median_df, missing)
-        global_median_joint_metrics = joint_metrics(x_train, global_median_df)
+        # Function to create a metrics dictionary
+        def create_metrics_dict(method_name, inst_metrics, feat_metrics, joint_metrics):
+            metrics_dict = {
+                'dataset': name,
+                'random_state': seed,
+                'pct_removed': pct,
+                'method': method_name,
+                'R2': inst_metrics['global_scores']['numeric']['Average R2'],
+                'RMSE': inst_metrics['global_scores']['numeric']['Average RMSE'],
+                'MAE': inst_metrics['global_scores']['numeric']['Average MAE'],
+                'MAPE': inst_metrics['global_scores']['numeric']['Average MAPE'],
+                'Pearson': inst_metrics['global_scores']['numeric']['Average Pearson'],
+                'Spearman': inst_metrics['global_scores']['numeric']['Average Spearman'],
+                'Accuracy': inst_metrics['global_scores']['categorical']['Average Accuracy'],
+                'F1': inst_metrics['global_scores']['categorical']['Average F1'],
+                'Sensitivity': inst_metrics['global_scores']['categorical']['Average Sensitivity'],
+                'Mutual Info': inst_metrics['global_scores']['categorical']['Average Mutual Info'],
+                'Joint Metrics': joint_metrics,
+                'Wasserstein Distance': feat_metrics['global_scores']['numeric']['Average Wasserstein Distance'],
+                'KL Divergence': feat_metrics['global_scores']['numeric']['Average KL Divergence']}
+                
+            return metrics_dict
 
-        class_median_df = run_class_median(df_missing, y_train)
-        class_median_inst_metrics = instance_metrics(x_train, class_median_df, missing)
-        class_median_feat_metrics = feature_metrics(x_train, class_median_df, missing)
-        class_median_joint_metrics = joint_metrics(x_train, class_median_df)
+        results = []
 
-        missforest_df = run_missforest(df_missing)
-        missforest_inst_metrics = instance_metrics(x_train, missforest_df, missing)
-        missforest_feat_metrics = feature_metrics(x_train, missforest_df, missing)
-        missforest_joint_metrics = joint_metrics(x_train, missforest_df)
-        
-        knn_df = run_knn(df_missing, k=5)
-        knn_inst_metrics = instance_metrics(x_train, knn_df, missing)
-        knn_feat_metrics = feature_metrics(x_train, knn_df, missing)
-        knn_joint_metrics = joint_metrics(x_train, knn_df)
+        # # Global Median
+        # try:
+        #     median_df = run_median(df_missing)
+        #     median_inst_metrics = instance_metrics(x_train, median_df, missing)
+        #     median_feat_metrics = feature_metrics(x_train, median_df, missing)
+        #     median_joint_metrics = joint_metrics(x_train, median_df)
+        #     median_metrics = create_metrics_dict('global_median', median_inst_metrics, median_feat_metrics, median_joint_metrics)
+        #     results.append(median_metrics)
+        # except Exception as e:
+        #     print(f"Error in Median with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
 
-        mice_df = run_mice(df_missing)
-        mice_inst_metrics = instance_metrics(x_train, mice_df, missing)
-        mice_feat_metrics = feature_metrics(x_train, mice_df, missing)
-        mice_joint_metrics = joint_metrics(x_train, mice_df)
+        # Class Median
+        try:
+            median_class_df = run_median(df_missing, y_train)
+            median_class_inst_metrics = instance_metrics(x_train, median_class_df, missing)
+            median_class_feat_metrics = feature_metrics(x_train, median_class_df, missing)
+            median_class_joint_metrics = joint_metrics(x_train, median_class_df)
+            median_class_metrics = create_metrics_dict('class_median', median_class_inst_metrics, median_class_feat_metrics, median_class_joint_metrics)
+            results.append(median_class_metrics)
+        except Exception as e:
+            print(f"Error in Class Median with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
 
-        rfgap_df = rfgap_impute(x=df_missing, y=y_train, global_initialization=False, internal_check=True)
-        rfgap_inst_metrics = instance_metrics(x_train, rfgap_df, missing)
-        rfgap_feat_metrics = feature_metrics(x_train, rfgap_df, missing)
-        rfgap_joint_metrics = joint_metrics(x_train, rfgap_df)
+        # MissForest
+        try:
+            missforest_df = run_missforest(df_missing)
+            missforest_inst_metrics = instance_metrics(x_train, missforest_df, missing)
+            missforest_feat_metrics = feature_metrics(x_train, missforest_df, missing)
+            missforest_joint_metrics = joint_metrics(x_train, missforest_df)
+            missforest_metrics = create_metrics_dict('missforest', missforest_inst_metrics, missforest_feat_metrics, missforest_joint_metrics)
+            results.append(missforest_metrics)
+        except Exception as e:
+            print(f"Error in MissForest with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
 
-        # Append metrics to a dictionary for each method, put those dictionaries in a list
-    
-# Run the loop function in parallel
-Parallel(n_jobs=-1)(delayed(loop)(pct, seed) for pct, seed in params)
+        # MissForest (Class)
+        try:
+            missforest_class_df = run_missforest(df_missing, y_train)
+            missforest_class_inst_metrics = instance_metrics(x_train, missforest_class_df, missing)
+            missforest_class_feat_metrics = feature_metrics(x_train, missforest_class_df, missing)
+            missforest_class_joint_metrics = joint_metrics(x_train, missforest_class_df)
+            missforest_class_metrics = create_metrics_dict('missforest_class', missforest_class_inst_metrics, missforest_class_feat_metrics, missforest_class_joint_metrics)
+            results.append(missforest_class_metrics)
+        except Exception as e:
+            print(f"Error in MissForest (Class) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
 
-#----------------------------------------------------------------------------------#
+        # KNN
+        try:
+            knn_df = run_knn(df_missing, k=5)
+            knn_inst_metrics = instance_metrics(x_train, knn_df, missing)
+            knn_feat_metrics = feature_metrics(x_train, knn_df, missing)
+            knn_joint_metrics = joint_metrics(x_train, knn_df)
+            knn_metrics = create_metrics_dict('knn', knn_inst_metrics, knn_feat_metrics, knn_joint_metrics)
+            results.append(knn_metrics)
+        except Exception as e:
+            print(f"Error in KNN with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+        # KNN (Class)
+        try:
+            knn_class_df = run_knn(df_missing, y_train, k=5)
+            knn_class_inst_metrics = instance_metrics(x_train, knn_class_df, missing)
+            knn_class_feat_metrics = feature_metrics(x_train, knn_class_df, missing)
+            knn_class_joint_metrics = joint_metrics(x_train, knn_class_df)
+            knn_class_metrics = create_metrics_dict('knn_class', knn_class_inst_metrics, knn_class_feat_metrics, knn_class_joint_metrics)
+            results.append(knn_class_metrics)
+        except Exception as e:
+            print(f"Error in KNN (Class) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+        # MICE
+        try:
+            mice_df = run_mice(df_missing)
+            mice_inst_metrics = instance_metrics(x_train, mice_df, missing)
+            mice_feat_metrics = feature_metrics(x_train, mice_df, missing)
+            mice_joint_metrics = joint_metrics(x_train, mice_df)
+            mice_metrics = create_metrics_dict('mice', mice_inst_metrics, mice_feat_metrics, mice_joint_metrics)
+            results.append(mice_metrics)
+        except Exception as e:
+            print(f"Error in MICE with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+        # MICE (Class)
+        try:
+            mice_class_df = run_mice(df_missing, y_train)
+            mice_class_inst_metrics = instance_metrics(x_train, mice_class_df, missing)
+            mice_class_feat_metrics = feature_metrics(x_train, mice_class_df, missing)
+            mice_class_joint_metrics = joint_metrics(x_train, mice_class_df)
+            mice_class_metrics = create_metrics_dict('mice_class', mice_class_inst_metrics, mice_class_feat_metrics, mice_class_joint_metrics)
+            results.append(mice_class_metrics)
+        except Exception as e:
+            print(f"Error in MICE (Class) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+        # RFGAP (Mean)
+        try:
+            rfgap_mean_df = rfgap_impute(x=df_missing, y=y_train, global_initialization=False, internal_check=True)
+            rfgap_mean_inst_metrics = instance_metrics(x_train, rfgap_mean_df, missing)
+            rfgap_mean_feat_metrics = feature_metrics(x_train, rfgap_mean_df, missing)
+            rfgap_mean_joint_metrics = joint_metrics(x_train, rfgap_mean_df)
+            rfgap_mean_metrics = create_metrics_dict('rfgap_mean', rfgap_mean_inst_metrics, rfgap_mean_feat_metrics, rfgap_mean_joint_metrics)
+            results.append(rfgap_mean_metrics)
+        except Exception as e:
+            print(f"Error in RFGAP (Mean) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+        # RFGAP (Median)
+        try:
+            rfgap_median_df = rfgap_impute(x=df_missing, y=y_train, initialization='median', global_initialization=False, internal_check=True)
+            rfgap_median_inst_metrics = instance_metrics(x_train, rfgap_median_df, missing)
+            rfgap_median_feat_metrics = feature_metrics(x_train, rfgap_median_df, missing)
+            rfgap_median_joint_metrics = joint_metrics(x_train, rfgap_median_df)
+            rfgap_median_metrics = create_metrics_dict('rfgap_median', rfgap_median_inst_metrics, rfgap_median_feat_metrics, rfgap_median_joint_metrics)
+            results.append(rfgap_median_metrics)
+        except Exception as e:
+            print(f"Error in RFGAP (Median) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+
+       # RFGAP (KNN)
+        try:
+            rfgap_knn_df = rfgap_impute(x=df_missing, y=y_train, initialization='knn', global_initialization=False, internal_check=True)
+            rfgap_knn_inst_metrics = instance_metrics(x_train, rfgap_knn_df, missing)
+            rfgap_knn_feat_metrics = feature_metrics(x_train, rfgap_knn_df, missing)
+            rfgap_knn_joint_metrics = joint_metrics(x_train, rfgap_knn_df)
+            rfgap_knn_metrics = create_metrics_dict('rfgap_knn', rfgap_knn_inst_metrics, rfgap_knn_feat_metrics, rfgap_knn_joint_metrics)
+            results.append(rfgap_knn_metrics)
+        except Exception as e:
+            print(f"Error in RFGAP (KNN) with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+        return results
+
+    except Exception as e:
+        print(f"Error with random seed {seed} and {pct*100}% missing data for dataset {name}: {e}")
+        return []
+
+if __name__ == '__main__':
+    datasets = ['iris']
+    random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606]
+    percents_removed = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75]
+
+    # Create a list of tuples containing all possible combinations of parameters
+    params = [(pct, seed, name) for name in datasets for seed in random_seeds for pct in percents_removed]
+
+    # Initialize a dictionary to store all metrics
+    all_metrics_list = []
+
+    # Run the loop function in parallel
+    results = Parallel(n_jobs=-1)(delayed(loop)(pct, seed, name) for pct, seed, name in params)
+
+   # Compile the results into a single list
+    for result in results:
+        all_metrics_list.extend(result)
+
+    # Optionally, save the all_metrics_dict to a file
+    with open('all_metrics_list.json', 'w') as f:
+        json.dump(all_metrics_list, f)
+    #----------------------------------------------------------------------------------#

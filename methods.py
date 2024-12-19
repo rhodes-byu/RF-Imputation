@@ -19,60 +19,120 @@ from missingpy import MissForest
 #<><><><><><><><><><><><><><><> Imputation Methods <><><><><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------------#
 
-# Global Median
+# Median
 
-def median_impute_global(x):
-    x_imp = x.copy(deep=True)
-    x_imp = x_imp.fillna(x.median())
-    return x_imp
+def run_median(df_missing, y=None):
 
-def run_global_median(df_missing):
+    continuous_features = df_missing.select_dtypes(include='float').columns
+    other_features = df_missing.select_dtypes(exclude='float').columns
 
-    df_imputed = df_missing.apply(lambda col: median_impute_global(col) if col.name in df_missing.columns else col)
-    
-    return df_imputed
+    imputer = SimpleImputer(strategy='median')
 
-# Class Median
+    if y is None:
+        df_imputed = imputer.fit_transform(df_missing)
+        df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
+    else:
+        groups = df_missing.groupby(y)
+        imputed_list = []
 
-def median_impute_class(x, y):
-    x_imp = x.copy(deep=True)
-    x_imp = x_imp.fillna(x.groupby(y).transform('median'))
-    return x_imp
+        for group_name, group_data in groups:
+            imputed_group = imputer.fit_transform(group_data)
+            df_imputed_group = pd.DataFrame(imputed_group, index=group_data.index, columns=group_data.columns)
+            imputed_list.append(df_imputed_group)
 
-def run_class_median(df_missing, y_train):
+        # Concatenate all imputed groups and preserve the original index
+        df_imputed = pd.concat(imputed_list).reindex(df_missing.index)
 
-    df_imputed = df_missing.apply(lambda col: median_impute_class(col, y_train) if col.name in df_missing.columns else col)
-    
+    # For categorical variables
+    df_imputed[other_features] = df_imputed[other_features].round().astype(int)
+
     return df_imputed
 
 # MissForest
 
-def run_missforest(df_missing):
+def run_missforest(df_missing, y=None):
+    continuous_features = df_missing.select_dtypes(include='float').columns
+    other_features = df_missing.select_dtypes(exclude='float').columns
 
     imputer = MissForest(criterion='squared_error', max_features=1.0)
 
-    df_imputed = imputer.fit_transform(df_missing)
+    if y is None or y.dtype == 'float':
+        df_imputed = imputer.fit_transform(df_missing)
+        df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
+    else:
+        # Apply imputation separately for each group in y
+        groups = df_missing.groupby(y)
+        imputed_list = []
 
-    df_imputed = pd.DataFrame(df_imputed, columns=df_missing.columns, index=df_missing.index)
+        for group_name, group_data in groups:
+            imputed_group = imputer.fit_transform(group_data)
+            df_imputed_group = pd.DataFrame(imputed_group, index=group_data.index, columns=group_data.columns)
+            imputed_list.append(df_imputed_group)
+
+        # Concatenate all imputed groups and preserve the original index
+        df_imputed = pd.concat(imputed_list).reindex(df_missing.index)
+
+    # For categorical variables
+    df_imputed[other_features] = df_imputed[other_features].round().astype(int)
 
     return df_imputed
 
 # KNN
 
-def run_knn(df_missing, k):
+def run_knn(df_missing, y=None, k = 5):
+
+    continuous_features = df_missing.select_dtypes(include='float').columns
+    other_features = df_missing.select_dtypes(exclude='float').columns
 
     imputer = KNNImputer(n_neighbors=k)
-    AfterImpute = imputer.fit_transform(df_missing)
-    df_imputed = pd.DataFrame(AfterImpute, columns=df_missing.columns, index=df_missing.index)
+
+    if y is None or y.dtype == 'float':
+        df_imputed = imputer.fit_transform(df_missing)
+        df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
+    else:
+        # Apply imputation separately for each group in y
+        groups = df_missing.groupby(y)
+        imputed_list = []
+
+        for group_name, group_data in groups:
+            imputed_group = imputer.fit_transform(group_data)
+            df_imputed_group = pd.DataFrame(imputed_group, index=group_data.index, columns=group_data.columns)
+            imputed_list.append(df_imputed_group)
+
+        # Concatenate all imputed groups and preserve the original index
+        df_imputed = pd.concat(imputed_list).reindex(df_missing.index)
+
+    # For categorical variables
+    df_imputed[other_features] = df_imputed[other_features].round().astype(int)
 
     return df_imputed
 
 # MICE
 
-def run_mice(df_missing):
+def run_mice(df_missing, y=None):
 
-    imp = IterativeImputer(missing_values=np.nan, max_iter=10, verbose=0, imputation_order='roman')
+    continuous_features = df_missing.select_dtypes(include='float').columns
+    other_features = df_missing.select_dtypes(exclude='float').columns
+
+    imputer = IterativeImputer(missing_values=np.nan, max_iter=10, verbose=0, imputation_order='roman')
     
-    df_imputed = pd.DataFrame(imp.fit_transform(df_missing), columns=df_missing.columns, index=df_missing.index)
+    if y is None or y.dtype == 'float':
+        df_imputed = imputer.fit_transform(df_missing)
+        df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
+    else:
+        # Apply imputation separately for each group in y
+        groups = df_missing.groupby(y)
+        imputed_list = []
+
+        for group_name, group_data in groups:
+            imputed_group = imputer.fit_transform(group_data)
+            df_imputed_group = pd.DataFrame(imputed_group, index=group_data.index, columns=group_data.columns)
+            imputed_list.append(df_imputed_group)
+
+        # Concatenate all imputed groups and preserve the original index
+        df_imputed = pd.concat(imputed_list).reindex(df_missing.index)
+
+    # For categorical variables
+    df_imputed[other_features] = df_imputed[other_features].round().astype(int)
 
     return df_imputed
