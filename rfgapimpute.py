@@ -51,6 +51,52 @@ def mean_impute(df, y=None):
        
     return df_imp
 
+#----------------------------------------------------------------------------------#
+#<><><><><><><><><><><><><><><><><> Median Impute <><><><><><><><><><><><><><><><><#
+#----------------------------------------------------------------------------------#
+
+def median_impute(df, y=None):
+
+    """
+    Perform mean imputation on continuous variables and mode imputation on categorical variables.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        The input DataFrame containing missing values to be imputed.
+    y : pd.Series or None, optional
+        A categorical feature to group the data by before imputation. If None, 
+        imputation is performed on the entire DataFrame. Default is None.
+
+    Returns
+    -------
+    pd.DataFrame
+        The DataFrame with missing values imputed. Continuous variables are 
+        filled with the mean of the respective column, while categorical variables 
+        are filled with the mode.
+    """
+
+    continuous_features = df.select_dtypes(include='float').columns
+    other_features = df.select_dtypes(exclude='float').columns
+    df_imp = df.copy()
+
+    if y is None or y.dtype == 'float': # Maybe a better check for continuous variables?
+
+        if len(continuous_features) > 0:
+            df_imp[continuous_features] = df_imp[continuous_features].transform(lambda x: x.fillna(x.median()))
+
+        if len(other_features) > 0:
+            df_imp[other_features] = df_imp[other_features].transform(lambda x: x.fillna(x.mode()[0]))
+
+    else:
+        if len(continuous_features) > 0:
+            df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.median()))
+            
+        if len(other_features) > 0:
+            df_imp[other_features] = df_imp.groupby(y)[other_features].transform(lambda x: x.fillna(x.mode()[0]))
+       
+    return df_imp
+
 
 #--------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> KNN Impute <><><><><><><><><><><><><><><><><>#
@@ -103,7 +149,7 @@ def knn_impute(df, y = None, k = 5):
             imputed_list.append(imputed_df)
         
         # Concatenate all imputed groups and preserve the original index
-        imputed = pd.concat(imputed_list).sort_index()
+        imputed = pd.concat(imputed_list).reindex(df.index)
 
     # For categorical variables
     imputed[other_features] = imputed[other_features].round().astype(int)
@@ -211,7 +257,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         The number of iterations for the imputation process. Default is 10.
 
     initialization (str, optional):
-        The method for initializing imputation. Options are 'mean' or 'knn'.
+        The method for initializing imputation. Options are 'mean', 'knn', and 'median'.
         Default is 'mean'.
 
     global_initialization (bool, optional):
@@ -264,6 +310,9 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
     # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
         x_imputed = mean_impute(x) if global_initialization else mean_impute(x, y)
+
+    elif initialization == 'median':
+        x_imputed = median_impute(x) if global_initialization else median_impute(x, y)
 
     elif initialization == 'knn':
         x_imputed = knn_impute(x) if global_initialization else knn_impute(x, y)
