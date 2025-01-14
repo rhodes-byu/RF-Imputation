@@ -58,6 +58,9 @@ def missing_prep_transform(data, continuous_transform='standardize', categorical
     return data
 
 def train_test(df, random_state=42):
+    """
+    Only currently set to work if the df has labels in the first column.
+    """
 
     label_column = df.columns[0]
 
