@@ -21,6 +21,8 @@ from joblib import Parallel, delayed
 from multiprocessing import Manager
 import json
 
+
+
 def loop(pct, seed, name):
     try:
         dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/classification/{name}.csv')
@@ -253,7 +255,7 @@ def loop(pct, seed, name):
         return []
 
 if __name__ == '__main__':
-    datasets = ['iris',  'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform'] #ecoli_5, balance_scale
+    datasets = ['titanic', 'audiology', 'car', 'chess', 'crx', 'heart_failure'] #ecoli_5, balance_scale, 'iris',  'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform'
     random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606] 
     percents_removed = [0.1, 0.3, 0.5, 0.7]
 
