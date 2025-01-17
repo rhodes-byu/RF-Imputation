@@ -33,8 +33,10 @@ def em_impute(df, eps = 0.01):
     continuous_features = df.select_dtypes(include='float').columns
     other_features = df.select_dtypes(exclude='float').columns
 
-    data = df.values
+
+    data = df.values.copy()
     nan_xy = np.argwhere(pd.isna(data))
+
     for x_i, y_i in nan_xy:
         col = data[:, int(y_i)]
         mu = col[~pd.isna(col)].mean()
@@ -58,11 +60,12 @@ def em_impute(df, eps = 0.01):
             previous = col[x_i]
 
 
-    data = pd.DataFrame(data, columns=df.columns, dtype = float)
+    imputed_df = pd.DataFrame(data, columns=df.columns, dtype = float)
+    imputed_df.index = df.index
 
     for col in df.columns:
         if df[col].dtype != 'float':
-            data[col] = data[col].round().astype(df[col].dtype)
+            imputed_df[col] = imputed_df[col].round().astype(df[col].dtype)
 
             
-    return data
+    return imputed_df
