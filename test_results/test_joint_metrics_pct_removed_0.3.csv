@@ -1,0 +1,9 @@
+method,Joint Metrics (mean ± sem),Joint,Rank_J
+missforest_test,1.37 ± 0.16,2.52,1
+mice_test,1.5 ± 0.18,2.83,2
+rfgap_knn_test,2.19 ± 0.3,3.74,3
+knn_test,1.55 ± 0.19,3.79,4
+rfgap_median_test,2.32 ± 0.31,4.8,5
+rfgap_mean_test,2.29 ± 0.31,4.86,6
+k_means_test,1.51 ± 0.28,5.9,7
+global_median_test,2.21 ± 0.27,6.49,8
