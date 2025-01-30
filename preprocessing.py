@@ -142,3 +142,20 @@ def get_missing_df(df, pct=0.10, random_state=42):
     df_missing = remove_mcar(x_train, pct=pct, random_state=random_state)
 
     return df_missing, x_train, x_test, y_train, y_test
+
+
+
+def get_missing_df_test_set(df, pct=0.10, random_state=42):
+
+    preprocessed_data = missing_prep_transform(df, continuous_transform='standardize', categorical_transform='encode')
+
+    if preprocessed_data.empty:
+        print("Preprocessed data is empty.")
+        return preprocessed_data, None, None, None, None
+
+    x_train, x_test, y_train, y_test = train_test(preprocessed_data, random_state=random_state)
+
+    df_missing = remove_mcar(x_train, pct=pct, random_state=random_state)
+    df_missing_test = remove_mcar(x_test, pct=pct, random_state=random_state)
+
+    return df_missing, df_missing_test, x_train, x_test, y_train, y_test
