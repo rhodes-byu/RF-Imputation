@@ -84,10 +84,16 @@ def kmeans_impute(x, y = None, k = None, threshold = 1e-4, max_iter = 100, p = 2
     incomplete_indices = x[x.isnull().any(axis=1)].index
     incomplete_instances = x.loc[incomplete_indices].values
 
+
     # Step 1: Arbitrarily select k complete instances as initial centroids
     if len(complete_instances) < k:
         print(f"Warning: The number of complete instances ({len(complete_instances)}) is less than k ({k}). Reducing k to {len(complete_instances)}.")
         k = len(complete_instances)
+
+    if k == 0:
+        print("Warning: No complete instances found. Using column-wise means as initial centroids.")
+        centroids = np.nanmean(x.values, axis=0, keepdims=True)
+        k = 1  # Force single cluster
 
     np.random.seed(random_state)
     initial_indices = np.random.choice(range(len(complete_instances)), k, replace=False)
