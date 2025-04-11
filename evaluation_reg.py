@@ -356,7 +356,7 @@ if __name__ == '__main__':
     for result in results:
         all_metrics_list.extend(result)
 
-    # Optionally, save the all_metrics_dict to a file
+    # Save the all_metrics_dict to a file
     with open('all_metrics_list_reg.json', 'w') as f:
         json.dump(all_metrics_list, f)
     #----------------------------------------------------------------------------------#
