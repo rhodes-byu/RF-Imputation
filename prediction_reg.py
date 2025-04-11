@@ -97,6 +97,8 @@ def evaluate_predictive_performance(pct, seed, name):
 
         missing = df_missing.isnull()
 
+        test_missing = x_test_missing.isnull()
+
         # Impute the datasets using different methods
         imputed_datasets = {}
         try:
@@ -106,12 +108,12 @@ def evaluate_predictive_performance(pct, seed, name):
         except Exception as e:
             print(f"Error in global_median imputation: {e}")
 
-        try:
-            print("Running class_median imputation")
-            imputed_datasets['class_median'] = run_median(df_missing, y_train)
-            print("Completed class_median imputation")
-        except Exception as e:
-            print(f"Error in class_median imputation: {e}")
+        # try:
+        #     print("Running class_median imputation")
+        #     imputed_datasets['class_median'] = run_median(df_missing, y_train)
+        #     print("Completed class_median imputation")
+        # except Exception as e:
+        #     print(f"Error in class_median imputation: {e}")
 
         try:
             print("Running missforest imputation")
@@ -120,19 +122,19 @@ def evaluate_predictive_performance(pct, seed, name):
         except Exception as e:
             print(f"Error in missforest imputation: {e}")
 
-        try:
-            print("Running missforest_class imputation")
-            imputed_datasets['missforest_class'] = run_missforest(df_missing, y_train)
-            print("Completed missforest_class imputation")
-        except Exception as e:
-            print(f"Error in missforest_class imputation: {e}")
+        # try:
+        #     print("Running missforest_class imputation")
+        #     imputed_datasets['missforest_class'] = run_missforest(df_missing, y_train)
+        #     print("Completed missforest_class imputation")
+        # except Exception as e:
+        #     print(f"Error in missforest_class imputation: {e}")
 
-        try:
-            print("Running missforest_y_as_feature imputation")
-            imputed_datasets['missforest_y_as_feature'] = run_missforest_with_y_as_feature(df_missing, y_train)
-            print("Completed missforest_y_as_feature imputation")
-        except Exception as e:
-            print(f"Error in missforest_y_as_feature imputation: {e}")
+        # try:
+        #     print("Running missforest_y_as_feature imputation")
+        #     imputed_datasets['missforest_y_as_feature'] = run_missforest_with_y_as_feature(df_missing, y_train)
+        #     print("Completed missforest_y_as_feature imputation")
+        # except Exception as e:
+        #     print(f"Error in missforest_y_as_feature imputation: {e}")
 
         try:
             print("Running knn imputation")
@@ -141,19 +143,19 @@ def evaluate_predictive_performance(pct, seed, name):
         except Exception as e:
             print(f"Error in knn imputation: {e}")
 
-        try:
-            print("Running knn_class imputation")
-            imputed_datasets['knn_class'] = run_knn(df_missing, y_train, k=5)
-            print("Completed knn_class imputation")
-        except Exception as e:
-            print(f"Error in knn_class imputation: {e}")
+        # try:
+        #     print("Running knn_class imputation")
+        #     imputed_datasets['knn_class'] = run_knn(df_missing, y_train, k=5)
+        #     print("Completed knn_class imputation")
+        # except Exception as e:
+        #     print(f"Error in knn_class imputation: {e}")
 
-        try:
-            print("Running knn_y_as_feature imputation")
-            imputed_datasets['knn_y_as_feature'] = run_knn_with_y_as_feature(df_missing, y_train, k=5)
-            print("Completed knn_y_as_feature imputation")
-        except Exception as e:
-            print(f"Error in knn_y_as_feature imputation: {e}")
+        # try:
+        #     print("Running knn_y_as_feature imputation")
+        #     imputed_datasets['knn_y_as_feature'] = run_knn_with_y_as_feature(df_missing, y_train, k=5)
+        #     print("Completed knn_y_as_feature imputation")
+        # except Exception as e:
+        #     print(f"Error in knn_y_as_feature imputation: {e}")
 
         try:
             print("Running mice imputation")
@@ -162,19 +164,19 @@ def evaluate_predictive_performance(pct, seed, name):
         except Exception as e:
             print(f"Error in mice imputation: {e}")
 
-        try:
-            print("Running mice_class imputation")
-            imputed_datasets['mice_class'] = run_mice(df_missing, y_train)
-            print("Completed mice_class imputation")
-        except Exception as e:
-            print(f"Error in mice_class imputation: {e}")
+        # try:
+        #     print("Running mice_class imputation")
+        #     imputed_datasets['mice_class'] = run_mice(df_missing, y_train)
+        #     print("Completed mice_class imputation")
+        # except Exception as e:
+        #     print(f"Error in mice_class imputation: {e}")
 
-        try:
-            print("Running mice_y_as_feature imputation")
-            imputed_datasets['mice_y_as_feature'] = run_mice_with_y_as_feature(df_missing, y_train)
-            print("Completed mice_y_as_feature imputation")
-        except Exception as e:
-            print(f"Error in mice_y_as_feature imputation: {e}")
+        # try:
+        #     print("Running mice_y_as_feature imputation")
+        #     imputed_datasets['mice_y_as_feature'] = run_mice_with_y_as_feature(df_missing, y_train)
+        #     print("Completed mice_y_as_feature imputation")
+        # except Exception as e:
+        #     print(f"Error in mice_y_as_feature imputation: {e}")
 
         try:
             print("Running rfgap_mean imputation")
@@ -206,6 +208,8 @@ def evaluate_predictive_performance(pct, seed, name):
 
         for method, imputed_df in imputed_datasets.items():
             try:
+                imputed_test_df = None
+                
                 print(f"Evaluating method: {method} with {pct*100}% data removed and seed {seed}")
                 print(f"Imputed dataset shape: {imputed_df.shape}")
                 # Evaluate on the full test set
@@ -256,42 +260,47 @@ def evaluate_predictive_performance(pct, seed, name):
                     
                     results.append(knn_metrics)
 
-                # Calculate permutation importance
-                perm_importance = permutation_importance(knn, imputed_df, y_train, n_repeats=10, random_state=42)
-                importance_scores = perm_importance['importances_mean']
+                # if imputed_test_df is not None:
+                #     # Calculate permutation importance
+                #     perm_importance = permutation_importance(knn, imputed_test_df, y_test, n_repeats=10, random_state=42)
+                #     # try to use y_test instead of y_train
+                #     importance_scores = perm_importance['importances_mean']
 
-                # Ensure the order of features is consistent
-                features = x_train.columns
-                importance_scores_list = [importance_scores[features.get_loc(feature)] for feature in features]
+                #     # Ensure the order of features is consistent
+                #     features = x_test.columns
+                #     importance_scores_list = [importance_scores[features.get_loc(feature)] for feature in features]
 
-                # Calculate instance metrics
-                inst_metrics = instance_metrics(x_train, imputed_df, missing)
+                #     # Calculate instance metrics
+                #     inst_metrics = instance_metrics(x_test, imputed_test_df, test_missing)
 
-                # Create a dictionary to store feature-specific metrics
-                for feature in features:
-                    try:
+                #     # Create a dictionary to store feature-specific metrics
+                #     for feature in features:
+                #         try:
 
-                        if feature in inst_metrics['feature_scores']['numeric']:
-                            metric_value = inst_metrics['feature_scores']['numeric'][feature]['RMSE']
-                            feature_metrics_dict = create_feature_importance_dict(
-                                method, name, seed, pct, feature, importance_scores[features.get_loc(feature)],
-                                metric_value, 'RMSE',
-                                importance_scores_list, features,
-                                inst_metrics['feature_scores']['numeric']
-                            )                            
-                        else:
-                            metric_value = inst_metrics['feature_scores']['categorical'][feature]['F1']
-                            feature_metrics_dict = create_feature_importance_dict(
-                                method, name, seed, pct, feature, importance_scores[features.get_loc(feature)],
-                                metric_value, 'F1',
-                                importance_scores_list, features,
-                                inst_metrics['feature_scores']['categorical']
-                            )
+                #             if feature in inst_metrics['feature_scores']['numeric']:
+                #                 metric_value = inst_metrics['feature_scores']['numeric'][feature]['RMSE']
+                #                 feature_metrics_dict = create_feature_importance_dict(
+                #                     method, name, seed, pct, feature, importance_scores[features.get_loc(feature)],
+                #                     metric_value, 'RMSE',
+                #                     importance_scores_list, features,
+                #                     inst_metrics['feature_scores']['numeric']
+                #                 )                            
+                #             else:
+                #                 metric_value = inst_metrics['feature_scores']['categorical'][feature]['F1']
+                #                 feature_metrics_dict = create_feature_importance_dict(
+                #                     method, name, seed, pct, feature, importance_scores[features.get_loc(feature)],
+                #                     metric_value, 'F1',
+                #                     importance_scores_list, features,
+                #                     inst_metrics['feature_scores']['categorical']
+                #                 )
 
-                        feature_metrics_list.append(feature_metrics_dict)
-                    except Exception as e:
-                        print(f"Error in creating feature importance dictionary for feature {feature}: {e}")
+                #             feature_metrics_list.append(feature_metrics_dict)
+                #         except Exception as e:
+                #             print(f"Error in creating feature importance dictionary for feature {feature}: {e}")
                         
+                # else: 
+                #     pass
+
             except Exception as method_exception:
                 print(f"Error in evaluating predictive performance for method {method} with random seed {seed} and {pct*100}% missing data for dataset {name}: {method_exception}")
 
@@ -301,7 +310,7 @@ def evaluate_predictive_performance(pct, seed, name):
     return results
 
 if __name__ == '__main__':
-    datasets = ['heart_disease', 'hepatitis', 'hill_valley', 'ionosphere', 'parkinsons', 'segmentation', 'iris', 'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform', 'titanic', 'crx', 'heart_failure']
+    datasets = ['AirfoilSelfNoise', 'Automobile', 'AutoMPG', 'CommunityCrime', 'ConcreteCompressiveStrength', 'EnergyEfficiency', 'Hydrodynamics', 'IstanbulStock', 'OpticalNetwork', 'Parkinsons', 'SML2010'] 
     random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606] 
     percents_removed = [0.1, 0.3, 0.5, 0.7] 
 
@@ -310,20 +319,23 @@ if __name__ == '__main__':
 
     # Initialize a list to store all metrics
     all_metrics_list = []
-    all_feature_metrics_list = []
+    # all_feature_metrics_list = []
 
     # Run the evaluation function in parallel
+    # feature_metrics_list = Parallel(n_jobs=-1)(delayed(evaluate_predictive_performance)(pct, seed, name) for pct, seed, name in params)
     results = Parallel(n_jobs=-1)(delayed(evaluate_predictive_performance)(pct, seed, name) for pct, seed, name in params)
 
     # Unpack the results into separate lists
-    for result, feature_metrics_list in results:
-        all_metrics_list.extend(result)
-        all_feature_metrics_list.extend(feature_metrics_list)
+    # for feature_metrics_set in feature_metrics_list:
+    #     all_feature_metrics_list.extend(feature_metrics_set)
+    
+    for result in results:
+        all_metrics_list.append(result)
 
     # Save the all_metrics_list to a file
     with open('predictive_performance_metrics.json', 'w') as f:
         json.dump(all_metrics_list, f)
 
-    # Save the all_feature_metrics_list to a file
-    with open('feature_metrics.json', 'w') as f:
-        json.dump(all_feature_metrics_list, f)
+    # # Save the all_feature_metrics_list to a file
+    # with open('feature_metrics.json', 'w') as f:
+    #     json.dump(all_feature_metrics_list, f)

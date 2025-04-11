@@ -27,7 +27,8 @@ def loop(pct, seed, name):
     results = []
 
     try:
-        dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/classification/{name}.csv')
+        # dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/classification/{name}.csv')
+        dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/regression/{name}.csv')
 
         df_missing, x_train, x_test, x_test_missing, y_train, y_test = get_missing_df(dataset, pct, seed)
 
@@ -339,9 +340,10 @@ def loop(pct, seed, name):
 
 
 if __name__ == '__main__':
-    datasets = ['heart_disease', 'hepatitis', 'hill_valley', 'ionosphere', 'parkinsons', 'segmentation', 'iris', 'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform', 'titanic', 'crx', 'heart_failure']
+    # datasets = ['heart_disease', 'hepatitis', 'hill_valley', 'ionosphere', 'parkinsons', 'segmentation', 'iris', 'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform', 'titanic', 'crx', 'heart_failure']
+    datasets = ['AirfoilSelfNoise', 'Automobile', 'AutoMPG', 'CommunityCrime', 'ConcreteCompressiveStrength', 'EnergyEfficiency', 'Hydrodynamics', 'IstanbulStock', 'OpticalNetwork', 'Parkinsons', 'SML2010']  
     random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606] 
-    percents_removed = [0.1, 0.3, 0.5, 0.7]
+    percents_removed = [0.1, 0.3, 0.5, 0.7] 
 
     # Create a list of tuples containing all possible combinations of parameters
     params = [(pct, seed, name) for name in datasets for seed in random_seeds for pct in percents_removed]

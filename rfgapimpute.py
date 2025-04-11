@@ -55,7 +55,7 @@ def mean_impute(df, statistic = 'mean', y=None):
             
         if len(other_features) > 0:
             df_imp[other_features] = df_imp.groupby(y)[other_features].transform(lambda x: x.fillna(x.mode()[0]))
-       
+
     return df_imp
 
 
@@ -238,7 +238,7 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
 
 def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=True, 
                  numeric_metric='r2', categorical_metric='f1', internal_check=True, 
-                 return_scores=False, return_multi_impute=False,  x_test = None, **kwargs):
+                 return_scores=False, return_multi_impute=False,  x_test = None, random_state=None, **kwargs):
     """
     Perform RF-GAP imputation on a DataFrame using a Random Forest-based approach over multiple iterations.
 
@@ -301,7 +301,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
         missing_test = get_missing(x_test)
     
     # Initialize Random Forest model for RF-GAP imputation
-    rf = RFGAP(y = y, matrix_type = 'dense', oob_score = True, **kwargs)
+    rf = RFGAP(y = y, matrix_type = 'dense', oob_score = True, random_state=random_state, **kwargs)
     
     # Dictionary to store metrics during iterations
     scores = {
@@ -329,10 +329,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
 
         elif initialization == 'knn':
             x_test_imputed = knn_impute(x_test) if global_initialization else knn_impute(x_test)
-
-
-
-
 
 
     # Store initial imputation

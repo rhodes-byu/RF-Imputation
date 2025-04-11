@@ -30,7 +30,7 @@ import warnings
 
 def RFGAP(prediction_type = None, y = None, prox_method = 'rfgap', 
           matrix_type = 'sparse', triangular = True,
-          non_zero_diagonal = False, force_symmetric = False, **kwargs):
+          non_zero_diagonal = False, force_symmetric = False, random_state=None, **kwargs):
     """
     A factory method to conditionally create the RFGAP class based on RandomForestClassifier or RandomForestRegressor (depdning on the type of response, y)
 
@@ -108,9 +108,9 @@ def RFGAP(prediction_type = None, y = None, prox_method = 'rfgap',
 
         def __init__(self, prox_method = prox_method, matrix_type = matrix_type, 
                      triangular = triangular, non_zero_diagonal = non_zero_diagonal,
-                     **kwargs):
+                     random_state=random_state, **kwargs):
 
-            super(RFGAP, self).__init__(**kwargs)
+            super(RFGAP, self).__init__(random_state=random_state, **kwargs)
 
             self.prox_method = prox_method
             self.matrix_type = matrix_type
@@ -892,7 +892,7 @@ def RFGAP(prediction_type = None, y = None, prox_method = 'rfgap',
             return y_pred, y_pred_lwr, y_pred_upr
 
 
-    return RFGAP(prox_method = prox_method, matrix_type = matrix_type, triangular = triangular, **kwargs)
+    return RFGAP(prox_method = prox_method, matrix_type = matrix_type, triangular = triangular, random_state=random_state, **kwargs)
 
 
 
@@ -1137,7 +1137,7 @@ class RFGAPImputer:
 
         return df_imputed
 
-    def imputation(self, dataframe, num_iterations):
+    def imputation(self, dataframe, num_iterations, random_state=None):
         
         feature_df, target, original_indices, miss_idx = self.preprocessing(dataframe)
 
@@ -1153,7 +1153,7 @@ class RFGAPImputer:
         initial_df.index = original_indices
 
         # Train the random forest model
-        rf = RFGAP(oob_score = True, matrix_type = 'dense')
+        rf = RFGAP(oob_score = True, matrix_type = 'dense', random_state=random_state)
         rf.fit(initial_df, target)
 
         proximities = rf.get_proximities()
@@ -1189,7 +1189,7 @@ class RFGAPImputer:
             df_imputed.index = original_indices
 
             # Train and fit random forest
-            rf = RFGAP(oob_score = True, matrix_type = 'dense')
+            rf = RFGAP(oob_score = True, matrix_type = 'dense', random_state=random_state)
             rf.fit(df_imputed, target)
 
             # Get new proximities
