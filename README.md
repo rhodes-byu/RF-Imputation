@@ -42,6 +42,10 @@ prediction_reg.py - script to obtain predictive performance metrics for regressi
 
 predictive_performance_analysis.ipynb - notebook to create predictive performance tables for classification and regression data
 
+predictive_performance_metrics_class.csv - csv file of prediction metrics for classification data
+
+predictive_performance_metrics_reg.csv - csv file of prediction metrics for regression data
+
 preprocessing.py - script that preprocesses the data by performing transformations, doing a train-test split, and introducing missing values under some mechanism of missingness
 
 requirements.txt - file with a list of library dependencies
