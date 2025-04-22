@@ -140,7 +140,7 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
     Introduce MNAR (Missing Not At Random) values into a DataFrame.
 
     For each selected column, values above the `q`-th quantile are randomly set 
-    to NaN with probability `p`.
+    to NA with probability `p`, preserving original dtypes.
 
     Parameters
     ----------
@@ -149,7 +149,7 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
     q : float
         Quantile threshold (0 < q < 1), e.g., 0.8 for the 80th percentile.
     p : float
-        Probability of setting a value above the quantile to NaN (0 ≤ p ≤ 1).
+        Probability of setting a value above the quantile to NA (0 ≤ p ≤ 1).
     columns : list of str, optional
         Subset of columns to apply MNAR to. If None, all numeric columns are used.
     random_state : int, optional
@@ -160,7 +160,6 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
     pd.DataFrame
         DataFrame with MNAR values introduced.
     """
-    # Input validation
     if not (0 < q < 1):
         raise ValueError("`q` must be between 0 and 1 (exclusive).")
     if not (0 <= p <= 1):
@@ -169,7 +168,6 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
     X = X.copy()
     rng = np.random.default_rng(random_state)
 
-    # Select columns
     if columns is None:
         columns = X.select_dtypes(include=np.number).columns
     else:
@@ -177,13 +175,18 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
         if missing_cols:
             raise ValueError(f"Columns not found in DataFrame: {missing_cols}")
 
-    # Apply MNAR mechanism
     for col in columns:
-        quantile = np.quantile(X[col], q)
+        # Convert to nullable dtype to preserve dtype with missing values
+        if pd.api.types.is_integer_dtype(X[col]):
+            X[col] = X[col].astype("Int64")
+        elif pd.api.types.is_float_dtype(X[col]):
+            X[col] = X[col].astype("Float64")
+
+        quantile = np.quantile(X[col].dropna(), q)
         above_quant = X[col] > quantile
         sample = rng.binomial(1, p, size=X.shape[0])
         mask = above_quant & (sample == 1)
-        X.loc[mask, col] = np.nan
+        X.loc[mask, col] = pd.NA
 
     return X
 
@@ -228,12 +231,14 @@ def get_correlated_features(df, threshold = 0.5, return_correlation = False):
 
 # Review; not yet tested. Make a way to autoselect targets and conditionals based on correlation between them.
 
-def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold = 0.5, random_state=None):
+
+def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold=0.5, random_state=None):
     """
     Introduce MAR (Missing At Random) values into a DataFrame.
-
-    For each target column, values are set to NaN with probability `p`,
-    **conditioned** on whether the value in a corresponding column exceeds the `q`-th quantile.
+    
+    For each target column, values are set to NA with probability `p`,
+    conditioned on whether the value in a corresponding column exceeds the `q`-th quantile.
+    Original data types are preserved using pandas' nullable dtypes (e.g., Int64, Float64).
 
     Parameters
     ----------
@@ -253,7 +258,7 @@ def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold =
     Returns
     -------
     pd.DataFrame
-        DataFrame with MAR values introduced.
+        DataFrame with MAR values introduced, preserving original dtype semantics.
     """
     if not (0 < q < 1):
         raise ValueError("`q` must be between 0 and 1 (exclusive).")
@@ -263,30 +268,105 @@ def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold =
     X = X.copy()
     rng = np.random.default_rng(random_state)
 
-    # Default to highly correlated features
     if targets is None or conditionals is None:
-        corr_features = get_correlated_features(X, threshold = correlation_threshold)  
+        corr_features = get_correlated_features(X, threshold=correlation_threshold)
+        if not corr_features:
+            return X
         targets, conditionals = zip(*corr_features)
 
-
     print(list(zip(targets, conditionals)))
-    # Apply MAR mechanism
-    for target_col, cond_col in zip(targets, conditionals):
 
+    for target_col, cond_col in zip(targets, conditionals):
         if target_col == cond_col:
             continue
-
         if target_col not in X.columns or cond_col not in X.columns:
             raise ValueError(f"Column '{target_col}' or '{cond_col}' not in DataFrame.")
 
         try:
-            threshold = np.quantile(X[cond_col], q)
+            # Promote to nullable dtype if needed
+            if pd.api.types.is_integer_dtype(X[target_col]):
+                X[target_col] = X[target_col].astype("Int64")
+            elif pd.api.types.is_float_dtype(X[target_col]):
+                X[target_col] = X[target_col].astype("Float64")
+
+            threshold = np.quantile(X[cond_col].dropna(), q)
             condition = X[cond_col] > threshold
             sample = rng.binomial(1, p, size=X.shape[0])
             mask = condition & (sample == 1)
-            X.loc[mask, target_col] = np.nan
+
+            X.loc[mask, target_col] = pd.NA
 
         except Exception as e:
             print(f"Error processing columns {target_col} and {cond_col}: {e}")
             continue
+
     return X
+
+
+
+
+
+
+
+# def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold = 0.5, random_state=None):
+#     """
+#     Introduce MAR (Missing At Random) values into a DataFrame.
+
+#     For each target column, values are set to NaN with probability `p`,
+#     **conditioned** on whether the value in a corresponding column exceeds the `q`-th quantile.
+
+#     Parameters
+#     ----------
+#     X : pd.DataFrame
+#         Input DataFrame.
+#     q : float
+#         Quantile threshold (0 < q < 1), used on conditioning columns.
+#     p : float
+#         Probability of missingness (0 ≤ p ≤ 1).
+#     targets : list of str, optional
+#         Columns in which to introduce missingness. If None, use all numeric columns.
+#     conditionals : list of str, optional
+#         Columns used to condition the missingness. If None, use the same as targets.
+#     random_state : int, optional
+#         Seed for reproducibility.
+
+#     Returns
+#     -------
+#     pd.DataFrame
+#         DataFrame with MAR values introduced.
+#     """
+#     if not (0 < q < 1):
+#         raise ValueError("`q` must be between 0 and 1 (exclusive).")
+#     if not (0 <= p <= 1):
+#         raise ValueError("`p` must be between 0 and 1 (inclusive).")
+
+#     X = X.copy()
+#     rng = np.random.default_rng(random_state)
+
+#     # Default to highly correlated features
+#     if targets is None or conditionals is None:
+#         corr_features = get_correlated_features(X, threshold = correlation_threshold)  
+#         targets, conditionals = zip(*corr_features)
+
+
+#     print(list(zip(targets, conditionals)))
+#     # Apply MAR mechanism
+#     for target_col, cond_col in zip(targets, conditionals):
+
+#         if target_col == cond_col:
+#             continue
+
+#         if target_col not in X.columns or cond_col not in X.columns:
+#             raise ValueError(f"Column '{target_col}' or '{cond_col}' not in DataFrame.")
+
+#         try:
+#             threshold = np.quantile(X[cond_col], q)
+#             condition = X[cond_col] > threshold
+#             sample = rng.binomial(1, p, size=X.shape[0])
+#             mask = condition & (sample == 1)
+#             X.loc[mask, target_col] = np.nan
+
+#         except Exception as e:
+#             print(f"Error processing columns {target_col} and {cond_col}: {e}")
+#             continue
+#     return X
