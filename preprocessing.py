@@ -141,4 +141,6 @@ def get_missing_df(df, pct=0.10, random_state=42):
 
     df_missing = remove_mcar(x_train, pct=pct, random_state=random_state)
 
-    return df_missing, x_train, x_test, y_train, y_test
+    x_test_missing = remove_mcar(x_test, pct=pct, random_state=random_state)
+
+    return df_missing, x_train, x_test, x_test_missing, y_train, y_test
