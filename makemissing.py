@@ -189,7 +189,7 @@ def remove_mnar(X, q, p, columns=None, random_state=None):
 
 
 
-def get_correlated_features(df, threshold = 0.8):
+def get_correlated_features(df, threshold = 0.5, return_correlation = False):
     """
     Returns a list of unique column pairs in the DataFrame that have
     a correlation above the specified threshold (in absolute value).
@@ -209,10 +209,18 @@ def get_correlated_features(df, threshold = 0.8):
         if col1 != col2 and abs(corr_matrix.loc[col1, col2]) > threshold
     ]
     # Deduplicate pairs by sorting column names and using a set
-    unique_pairs = list({
-        tuple(sorted((col1, col2))) + (corr,)
-        for col1, col2, corr in pairs
-    })
+
+    if return_correlation:
+        unique_pairs = list({
+            tuple(sorted((col1, col2))) + (corr,)
+            for col1, col2, corr in pairs
+        })
+
+    else:
+        unique_pairs = list({
+            tuple(sorted((col1, col2)))
+            for col1, col2, corr in pairs
+        })
     return unique_pairs
 
 
@@ -220,7 +228,7 @@ def get_correlated_features(df, threshold = 0.8):
 
 # Review; not yet tested. Make a way to autoselect targets and conditionals based on correlation between them.
 
-def remove_mar(X, q, p, targets=None, conditionals=None, random_state=None):
+def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold = 0.5, random_state=None):
     """
     Introduce MAR (Missing At Random) values into a DataFrame.
 
@@ -255,24 +263,30 @@ def remove_mar(X, q, p, targets=None, conditionals=None, random_state=None):
     X = X.copy()
     rng = np.random.default_rng(random_state)
 
-    # Default to numeric columns
-    if targets is None:
-        targets = X.select_dtypes(include=np.number).columns.tolist()
-    if conditionals is None:
-        conditionals = targets
+    # Default to highly correlated features
+    if targets is None or conditionals is None:
+        corr_features = get_correlated_features(X, threshold = correlation_threshold)  
+        targets, conditionals = zip(*corr_features)
 
-    if len(targets) != len(conditionals):
-        raise ValueError("Length of `targets` and `conditionals` must match.")
 
+    print(list(zip(targets, conditionals)))
     # Apply MAR mechanism
     for target_col, cond_col in zip(targets, conditionals):
+
+        if target_col == cond_col:
+            continue
+
         if target_col not in X.columns or cond_col not in X.columns:
             raise ValueError(f"Column '{target_col}' or '{cond_col}' not in DataFrame.")
 
-        threshold = np.quantile(X[cond_col], q)
-        condition = X[cond_col] > threshold
-        sample = rng.binomial(1, p, size=X.shape[0])
-        mask = condition & (sample == 1)
-        X.loc[mask, target_col] = np.nan
+        try:
+            threshold = np.quantile(X[cond_col], q)
+            condition = X[cond_col] > threshold
+            sample = rng.binomial(1, p, size=X.shape[0])
+            mask = condition & (sample == 1)
+            X.loc[mask, target_col] = np.nan
 
+        except Exception as e:
+            print(f"Error processing columns {target_col} and {cond_col}: {e}")
+            continue
     return X
