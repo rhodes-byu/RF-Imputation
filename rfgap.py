@@ -87,13 +87,9 @@ def RFGAP(prediction_type = None, y = None, prox_method = 'rfgap',
     
 
     if prediction_type is None and y is not None:
+        y_dtype = np.asarray(y).dtype
 
-        # if np.issubdtype(y.dtype, np.number):
-        #     prediction_type = 'regression'
-        # else:
-        #     prediction_type = 'classification'
-
-        if np.dtype(y) == 'float64' or np.dtype(y) == 'float32':
+        if np.issubdtype(y_dtype, np.floating):
             prediction_type = 'regression'
         else:
             prediction_type = 'classification'
