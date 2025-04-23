@@ -36,7 +36,7 @@ def run_mice(df_missing, y=None):
 
 def mice_unsupervised(x, y = None, x_test = None, random_state = None):
     if random_state is not None:
-        np.random.see(random_state)
+        np.random.seed(random_state)
     if x_test is not None:
         return run_mice(x), run_mice(x_test)
     else:
