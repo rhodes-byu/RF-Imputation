@@ -235,7 +235,7 @@ def proximity_impute_iteration(x, missing, proximities, return_nonmissing = Fals
 #-----------------------------------------------------------------------------------#
 
 
-def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=True, 
+def rfgap_impute(x, y, n_iters=10, initialization='median', global_initialization=False, 
                  numeric_metric='r2', categorical_metric='f1', internal_check=True, 
                  return_scores=False, return_multi_impute=False,  x_test = None, random_state=None, **kwargs):
     """
@@ -352,6 +352,15 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
                 x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True)
 
 
+            # Save x, x_imputed_nonmissing, and ~missing to a text file for debugging
+            with open("debug_data.txt", "w") as debug_file:
+                debug_file.write("x:\n")
+                debug_file.write(x.to_string())
+                debug_file.write("\n\nx_imputed_nonmissing:\n")
+                debug_file.write(x_imputed_nonmissing.to_string())
+                debug_file.write("\n\n~missing:\n")
+                debug_file.write((~missing).to_string())
+
             numeric_score, categorical_score = missing_metrics(
                 x, x_imputed_nonmissing, ~missing, numeric_metric=numeric_metric, categorical_metric=categorical_metric
             )
@@ -367,7 +376,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=
                 x_imputed, x_test_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False, x_test = x_test_imputed, missing_test = missing_test, proximities_test = proximities_test)
 
             x_imputed = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=False)
-
 
     # Append final out-of-bag score
     scores['oob_scores'].append(rf.oob_score_)
@@ -454,3 +462,46 @@ def get_missing(df):
         or not (False).
     """
     return df.isnull()
+
+
+
+# from sklearn.metrics import f1_score
+# import pandas as pd
+# import numpy as np
+
+# def safe_f1_score(y_true, y_pred, average='weighted'):
+#     """
+#     Compute F1 score safely by handling missing values and edge cases.
+    
+#     Parameters
+#     ----------
+#     y_true : array-like
+#         Ground truth (correct) labels.
+#     y_pred : array-like
+#         Predicted labels.
+#     average : str, optional
+#         This parameter is required for multiclass/multilabel targets.
+#         Default is 'weighted'.
+    
+#     Returns
+#     -------
+#     float or np.nan
+#         The computed F1 score, or NaN if computation is invalid.
+#     """
+#     y_true = pd.Series(y_true)
+#     y_pred = pd.Series(y_pred)
+
+#     # Drop missing values
+#     valid = ~(y_true.isna() | y_pred.isna())
+#     y_true = y_true[valid]
+#     y_pred = y_pred[valid]
+
+#     # If empty or not enough class variety, return np.nan
+#     if len(y_true) == 0 or len(np.unique(y_true)) == 1 or len(np.unique(y_pred)) == 0:
+#         return np.nan
+
+#     try:
+#         return f1_score(y_true, y_pred, average=average)
+#     except ValueError as e:
+#         print(f"[safe_f1_score Warning] Could not compute F1 score: {e}")
+#         return np.nan
