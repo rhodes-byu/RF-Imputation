@@ -39,10 +39,10 @@ def knn_unsupervised(x, y = None, x_test = None, random_state = None, k = 5):
         np.random.seed(random_state)
 
     if x_test is not None:
-        return run_knn(x, k), run_knn(x_test, k)
+        return run_knn(x, k = k), run_knn(x_test, k = k)
 
     else:
-        return run_knn(x, k)
+        return run_knn(x, k = k)
 
 
 def knn_class_cond(x, y = None, x_test = None, random_state = None, k = 5):
@@ -50,10 +50,10 @@ def knn_class_cond(x, y = None, x_test = None, random_state = None, k = 5):
         np.random.seed(random_state)
 
     if x_test is not None:
-        return run_knn(x, y, k), run_knn(x_test, k)
+        return run_knn(x, y, k = k), run_knn(x_test, k = k)
 
     else:
-        return run_knn(x, y, k)
+        return run_knn(x, y, k = k)
 
 
 def knn_y_feat(x, y = None, x_test = None, random_state = None, k = 5):
@@ -63,7 +63,7 @@ def knn_y_feat(x, y = None, x_test = None, random_state = None, k = 5):
     x = pd.concat([x, y], axis = 1)
 
     if x_test is not None:
-        return run_knn(x, k), run_knn(x_test, k)
+        return run_knn(x, k = k).drop(columns = y.name), run_knn(x_test, k = k)
 
     else:
-        return run_knn(x, y, k)
+        return run_knn(x, y, k = k)
