@@ -64,6 +64,10 @@ def instance_metrics(x, imputed, missing=None):
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
 
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
+
         # Ensure non-empty and non-constant inputs for correlation calculations
         if len(true_values) > 1 and len(set(true_values)) > 1 and len(set(imputed_values)) > 1:
             pearson_corr = np.corrcoef(true_values, imputed_values)[0, 1]
@@ -86,6 +90,10 @@ def instance_metrics(x, imputed, missing=None):
     for feature in categorical_features:
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
+
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
 
         # Store individual metrics for categorical features
         feature_scores['categorical'][feature] = {
@@ -159,8 +167,17 @@ def feature_metrics(x, imputed, missing=None):
 
     # Numeric features: Wasserstein distance and KL divergence
     for feature in numeric_features:
-        true_values = x[feature][missing[feature]]
-        imputed_values = imputed[feature][missing[feature]]
+
+        # Currently only working with missing vals.
+        # true_values = x[feature][missing[feature]]
+        # imputed_values = imputed[feature][missing[feature]]
+
+        true_values = x[feature]
+        imputed_values = imputed[feature]
+
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
 
         # Wasserstein distance (continuous)
         wasserstein = wasserstein_distance(true_values, imputed_values)
@@ -192,8 +209,17 @@ def feature_metrics(x, imputed, missing=None):
 
     # Categorical features: KL divergence
     for feature in categorical_features:
-        true_values = x[feature][missing[feature]]
-        imputed_values = imputed[feature][missing[feature]]
+
+        # Currently only working with missing vals.
+        # true_values = x[feature][missing[feature]]
+        # imputed_values = imputed[feature][missing[feature]]
+
+        true_values = x[feature]
+        imputed_values = imputed[feature]
+
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
 
         # Ensure consistent binning based on true values
         unique_categories = np.unique(true_values)
@@ -217,8 +243,8 @@ def feature_metrics(x, imputed, missing=None):
     # Calculate global metrics
     if numeric_metrics:
         global_scores['numeric'] = {
-            'Average Wasserstein Distance': np.mean([feature_scores['numeric'][feature].get('Wasserstein Distance', 0) for feature in numeric_features]),
-            'Average KL Divergence': np.mean([feature_scores['numeric'][feature].get('KL Divergence', 0) for feature in numeric_features]),
+            'Average Wasserstein Distance': np.mean([feature_scores['numeric'][feature].get('Wasserstein Distance', 0) for feature in numeric_features if sum(missing[feature]) > 0]),
+            'Average KL Divergence': np.mean([feature_scores['numeric'][feature].get('KL Divergence', 0) for feature in numeric_features if sum(missing[feature]) > 0]),
         }
     if categorical_metrics:
         global_scores['categorical'] = {
@@ -238,7 +264,7 @@ def feature_metrics(x, imputed, missing=None):
 #------------------------------------------------------------------------#
 
 # Do we need to separate for variable type?
-def joint_metrics(x, imputed, n_projections = 100):
+def joint_metrics(x, imputed, n_projections = 100, random_state = None):
 
     """
     Compute the sliced Wasserstein distance between the original data (x) 
@@ -258,6 +284,10 @@ def joint_metrics(x, imputed, n_projections = 100):
     float
         The sliced Wasserstein distance as a measure of discrepancy.
     """
+
+    if random_state is not None:
+        np.random.seed(random_state)
+
     x = np.asarray(x)
     imputed = np.asarray(imputed)
 
@@ -270,7 +300,7 @@ def joint_metrics(x, imputed, n_projections = 100):
     if not isinstance(n_projections, int) or n_projections <= 0:
         raise ValueError("n_projections must be a positive integer.")
 
-    return sliced_wasserstein_distance(x, imputed, n_projections=n_projections)
+    return sliced_wasserstein_distance(x, imputed, n_projections=n_projections, seed = random_state)
 
 
 
@@ -338,6 +368,10 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
 
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
+
         if numeric_metric.lower() == 'mse':
             numeric_metrics[feature] = mean_squared_error(true_values, imputed_values)
         elif numeric_metric.lower() == 'r2':
@@ -349,6 +383,10 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
     for feature in other_features:
         true_values = x[feature][missing[feature]]
         imputed_values = imputed[feature][missing[feature]]
+
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
 
         if categorical_metric.lower() == 'accuracy':
             categorical_metrics[feature] = accuracy_score(true_values, imputed_values)
