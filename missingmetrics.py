@@ -95,13 +95,23 @@ def instance_metrics(x, imputed, missing=None):
             # Skip features with no missing values
             continue
 
-        # Store individual metrics for categorical features
-        feature_scores['categorical'][feature] = {
+        # TODO: Check check
+        try:
+            # Store individual metrics for categorical features
+            feature_scores['categorical'][feature] = {
             'Accuracy': accuracy_score(true_values, imputed_values),
             'F1': f1_score(true_values, imputed_values, average='weighted'),
             'Sensitivity': recall_score(true_values, imputed_values, average='weighted'),
             'Mutual Info': mutual_info_score(true_values, imputed_values),
-        }
+            }
+        except Exception as e:
+            # Save error details to an external file
+            with open("error_log.txt", "a") as error_file:
+                error_file.write(f"Error processing feature: {feature}\n")
+                error_file.write(f"Error message: {str(e)}\n")
+                error_file.write(f"True values: {true_values.tolist()}\n")
+                error_file.write(f"Imputed values: {imputed_values.tolist()}\n")
+                error_file.write("\n")
 
     # Calculate global metrics for numeric features
     global_scores['numeric'] = {
@@ -391,6 +401,7 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
         if categorical_metric.lower() == 'accuracy':
             categorical_metrics[feature] = accuracy_score(true_values, imputed_values)
         elif categorical_metric.lower() == 'f1':
+
             categorical_metrics[feature] = f1_score(true_values, imputed_values, average='weighted')
 
     # Calculate averages for numeric and categorical metrics
