@@ -12,6 +12,7 @@ def run_mice(df_missing, y=None):
     imputer = IterativeImputer(missing_values=np.nan, max_iter=10, verbose=0, imputation_order='roman')
     
     if y is None or y.dtype == 'float':
+
         df_imputed = imputer.fit_transform(df_missing)
         df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
     else:
@@ -58,7 +59,7 @@ def mice_y_feat(x, y = None, x_test = None, random_state = None):
     x = pd.concat([x, y], axis = 1)
 
     if x_test is not None:
-        return run_mice(x), run_mice(x_test)
+        return run_mice(x).drop(columns = y.name), run_mice(x_test)
     else:
         return run_mice(x)
         
