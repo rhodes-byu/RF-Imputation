@@ -274,8 +274,6 @@ def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold=0
             return X
         targets, conditionals = zip(*corr_features)
 
-    print(list(zip(targets, conditionals)))
-
     for target_col, cond_col in zip(targets, conditionals):
         if target_col == cond_col:
             continue
