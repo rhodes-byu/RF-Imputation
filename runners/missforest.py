@@ -66,6 +66,6 @@ def missforest_y_feat(x, y = None, x_test = None, random_state = None):
     x = pd.concat([x, y], axis = 1)
 
     if x_test is not None:
-        return run_missforest(x), run_missforest(x_test)
+        return run_missforest(x).drop(columns = y.name), run_missforest(x_test)
     else:
         return run_missforest(x)
