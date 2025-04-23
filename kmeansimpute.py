@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 
-def kmeans_impute(x, y = None, k = None, threshold = 1e-4, max_iter = 100, p = 2,
+def kmeans_impute(x, y = None, k = 10, threshold = 1e-4, max_iter = 100, p = 2,
                         impute_method = 'weighted', return_centroids = False, random_state = 42):
     """
     Perform K-Means-based imputation using the CMIWD algorithm.
@@ -22,7 +22,7 @@ def kmeans_impute(x, y = None, k = None, threshold = 1e-4, max_iter = 100, p = 2
 
     k (int or None, optional):
         The number of clusters for the k-means algorithm. If `y` is provided, 
-        `k` is derived from the number of unique values in `y`. Default is None.
+        `k` is derived from the number of unique values in `y`. Default is 10.
 
     threshold (float, optional):
         Convergence threshold for centroid updates. The algorithm stops if the 
