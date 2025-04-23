@@ -1,4 +1,6 @@
 from kmeansimpute import kmeans_impute
+import numpy as np
+import pandas as pd
 
 def kmeans_unsupervised(x, y = None, x_test = None, random_state = None, k = 10):
 
