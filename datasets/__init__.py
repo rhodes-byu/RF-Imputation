@@ -29,7 +29,10 @@ def load_reg_data():
         try:
             dataset = openml.datasets.get_dataset(did, download_data = True, download_qualities = False, download_features_meta_data = False)
             X, y, _, _ = dataset.get_data(target=dataset.default_target_attribute)
-            X = pd.get_dummies(X, drop_first=False).astype(int)
+            X = pd.get_dummies(X, drop_first=False)
+            bool_cols = X.select_dtypes(bool).columns
+            X[bool_cols] = X[bool_cols].astype(int)
+
             X = X.apply(lambda x: (x - x.min()) / (x.max() - x.min()) if x.dtype == 'float64' else x)
             datasets[did] = {
                 'did': did,
@@ -55,7 +58,10 @@ def load_class_data():
         try:
             dataset = openml.datasets.get_dataset(did, download_data = True, download_qualities = False, download_features_meta_data = False)
             X, y, _, _ = dataset.get_data(target=dataset.default_target_attribute)
-            X = pd.get_dummies(X, drop_first=False).astype(int)
+            X = pd.get_dummies(X, drop_first=False)
+            bool_cols = X.select_dtypes(bool).columns
+            X[bool_cols] = X[bool_cols].astype(int)
+            
             X = X.apply(lambda x: (x - x.min()) / (x.max() - x.min()) if x.dtype == 'float64' else x)
             datasets[did] = {
                 'did': did,
