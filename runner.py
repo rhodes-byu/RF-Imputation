@@ -7,22 +7,26 @@ from sklearn.model_selection import train_test_split
 import pandas as pd
 import numpy as np
 from makemissing import remove_mcar, remove_mnar, remove_mar
-from joblib import Parallel, delayed
 import os
 import pickle
 from pathlib import Path
+import traceback
 
+# Load datasets
 class_datasets = load_class_data()
 reg_datasets = load_reg_data()
 class_idx = [key for key in class_datasets.keys()]
 
+# Random seeds and missing percentages
 np.random.seed(42)
 random_states = np.random.randint(1, 1000000, 10)
 pcts = [.10, .30, .50, .70]
 
+# Output directory
 output_dir = Path("imputation_results")
 output_dir.mkdir(parents=True, exist_ok=True)
 
+# Save/load helpers
 def save_results_to_disk(data, filename):
     with open(filename, "wb") as f:
         pickle.dump(data, f)
@@ -33,6 +37,7 @@ def load_results_if_exists(filename):
             return pickle.load(f)
     return None
 
+# Main processing function
 def process_dataset(idx, pct, random_state):
     name = class_datasets[idx]['name']
     X = class_datasets[idx]['X']
@@ -57,35 +62,38 @@ def process_dataset(idx, pct, random_state):
         for miss_type, X_miss in missing_patterns.items():
             fname = output_dir / f"{name}_{miss_type}_{method_name}_pct{pct}_rs{random_state}.pkl"
             if fname.exists():
-                continue
+                continue  # Skip processing if file already exists
 
-            X_miss_test = missing_test_patterns[miss_type]
-            miss_mask = X_miss.isnull()
-            miss_test_mask = X_miss_test.isnull()
+            try:
+                X_miss_test = missing_test_patterns[miss_type]
+                miss_mask = X_miss.isnull()
+                miss_test_mask = X_miss_test.isnull()
 
-            X_imp, X_test_imp = method(X_miss, y_train, X_test, random_state)
+                X_imp, X_test_imp = method(X_miss, y_train, X_test, random_state)
 
-            results = {
-                "dataset_name": name,
-                "method_name": method_name,
-                "missing_type": miss_type,
-                "pct": pct,
-                "random_state": random_state,
-                "train_metrics": {
-                    "instance": instance_metrics(X_train, X_imp, miss_mask),
-                    "feature": feature_metrics(X_train, X_imp, miss_mask),
-                    "joint": joint_metrics(X_train, X_imp)
-                },
-                "test_metrics": {
-                    "instance": instance_metrics(X_test, X_test_imp, miss_test_mask),
-                    "feature": feature_metrics(X_test, X_test_imp, miss_test_mask),
-                    "joint": joint_metrics(X_test, X_test_imp)
+                results = {
+                    "dataset_name": name,
+                    "method_name": method_name,
+                    "missing_type": miss_type,
+                    "pct": pct,
+                    "random_state": random_state,
+                    "train_metrics": {
+                        "instance": instance_metrics(X_train, X_imp, miss_mask),
+                        "feature": feature_metrics(X_train, X_imp, miss_mask),
+                        "joint": joint_metrics(X_train, X_imp)
+                    },
+                    "test_metrics": {
+                        "instance": instance_metrics(X_test, X_test_imp, miss_test_mask),
+                        "feature": feature_metrics(X_test, X_test_imp, miss_test_mask),
+                        "joint": joint_metrics(X_test, X_test_imp)
+                    }
                 }
-            }
 
-            save_results_to_disk(results, fname)
+                save_results_to_disk(results, fname)
 
-
+            except Exception as e:
+                print(f"Error processing {fname} with method {method_name} on {miss_type} data:")
+                traceback.print_exc()
 
 # Parallel execution
 Parallel(n_jobs=-2)(
