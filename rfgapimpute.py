@@ -353,7 +353,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
 
 
             # Save x, x_imputed_nonmissing, and ~missing to a text file for debugging
-            with open("debug_data.txt", "w") as debug_file:
+            with open("debug_rfgapimpute.txt", "w") as debug_file:
                 debug_file.write("x:\n")
                 debug_file.write(x.to_string())
                 debug_file.write("\n\nx_imputed_nonmissing:\n")
