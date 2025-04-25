@@ -182,21 +182,22 @@ def feature_metrics(x, imputed, missing=None):
         # true_values = x[feature][missing[feature]]
         # imputed_values = imputed[feature][missing[feature]]
 
+
+        true_values = x[feature]
+        imputed_values = imputed[feature]
+
+        if sum(missing[feature]) == 0:
+            # Skip features with no missing values
+            continue
+
+        # Wasserstein distance (continuous)
+        wasserstein = wasserstein_distance(true_values, imputed_values)
+        feature_scores['numeric'][feature] = {
+            'Wasserstein Distance': wasserstein,
+        }
+        numeric_metrics.append(wasserstein)
+
         try:
-
-            true_values = x[feature]
-            imputed_values = imputed[feature]
-
-            if sum(missing[feature]) == 0:
-                # Skip features with no missing values
-                continue
-
-            # Wasserstein distance (continuous)
-            wasserstein = wasserstein_distance(true_values, imputed_values)
-            feature_scores['numeric'][feature] = {
-                'Wasserstein Distance': wasserstein,
-            }
-            numeric_metrics.append(wasserstein)
 
             # KL divergence (continuous): Use Kernel Density Estimation (KDE)
             kde_true = gaussian_kde(true_values)
