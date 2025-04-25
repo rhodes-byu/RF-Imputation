@@ -40,6 +40,8 @@ def load_results_if_exists(filename):
 # Main processing function
 def process_dataset(idx, pct, random_state):
     name = class_datasets[idx]['name']
+    print(name)
+
     X = class_datasets[idx]['X']
     y = pd.Series(pd.Categorical(class_datasets[idx]['y']).codes, name='class')
 
@@ -59,17 +61,18 @@ def process_dataset(idx, pct, random_state):
     for method in all_methods:
         method_name = method.__name__
 
+
         for miss_type, X_miss in missing_patterns.items():
             fname = output_dir / f"{name}_{miss_type}_{method_name}_pct{pct}_rs{random_state}.pkl"
             if fname.exists():
                 continue  # Skip processing if file already exists
-
+            print('    ', method_name)
             try:
                 X_miss_test = missing_test_patterns[miss_type]
                 miss_mask = X_miss.isnull()
                 miss_test_mask = X_miss_test.isnull()
 
-                X_imp, X_test_imp = method(X_miss, y_train, X_test, random_state)
+                X_imp, X_test_imp = method(X_miss, y_train, X_miss_test, random_state)
 
                 results = {
                     "dataset_name": name,
