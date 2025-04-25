@@ -4,19 +4,19 @@ from sklearn.impute import KNNImputer
 
 
 
-def run_knn(df_missing, y=None, k = 5):
+def run_knn(x, y = None, k = 5):
 
-    continuous_features = df_missing.select_dtypes(include='float').columns
-    other_features = df_missing.select_dtypes(exclude='float').columns
+    continuous_features = x.select_dtypes(include='float').columns
+    other_features = x.select_dtypes(exclude='float').columns
 
-    imputer = KNNImputer(n_neighbors=k)
+    imputer = KNNImputer(n_neighbors = k)
 
     if y is None or y.dtype == 'float':
-        df_imputed = imputer.fit_transform(df_missing)
-        df_imputed = pd.DataFrame(df_imputed, index=df_missing.index, columns=df_missing.columns)
+        df_imputed = imputer.fit_transform(x)
+        df_imputed = pd.DataFrame(df_imputed, index=x.index, columns=x.columns)
     else:
         # Apply imputation separately for each group in y
-        groups = df_missing.groupby(y)
+        groups = x.groupby(y)
         imputed_list = []
 
         for group_name, group_data in groups:
@@ -25,7 +25,7 @@ def run_knn(df_missing, y=None, k = 5):
             imputed_list.append(df_imputed_group)
 
         # Concatenate all imputed groups and preserve the original index
-        df_imputed = pd.concat(imputed_list).reindex(df_missing.index)
+        df_imputed = pd.concat(imputed_list).reindex(x.index)
 
     # For categorical variables
     df_imputed[other_features] = df_imputed[other_features].round().astype(int)
@@ -39,10 +39,10 @@ def knn_unsupervised(x, y = None, x_test = None, random_state = None, k = 5):
         np.random.seed(random_state)
 
     if x_test is not None:
-        return run_knn(x, k = k), run_knn(x_test, k = k)
+        return run_knn(x = x, k = k), run_knn(x = x_test, k = k)
 
     else:
-        return run_knn(x, k = k)
+        return run_knn(x = x, k = k)
 
 
 def knn_class_cond(x, y = None, x_test = None, random_state = None, k = 5):
@@ -50,10 +50,10 @@ def knn_class_cond(x, y = None, x_test = None, random_state = None, k = 5):
         np.random.seed(random_state)
 
     if x_test is not None:
-        return run_knn(x, y, k = k), run_knn(x_test, k = k)
+        return run_knn(x = x, y = y, k = k), run_knn(x = x_test, k = k)
 
     else:
-        return run_knn(x, y, k = k)
+        return run_knn(x = x, y = y, k = k)
 
 
 def knn_y_feat(x, y = None, x_test = None, random_state = None, k = 5):
@@ -63,7 +63,7 @@ def knn_y_feat(x, y = None, x_test = None, random_state = None, k = 5):
     x = pd.concat([x, y], axis = 1)
 
     if x_test is not None:
-        return run_knn(x, k = k).drop(columns = y.name), run_knn(x_test, k = k)
+        return run_knn(x = x, k = k).drop(columns = y.name), run_knn(x = x_test, k = k)
 
     else:
-        return run_knn(x, y, k = k)
+        return run_knn(x = x, y = y, k = k)

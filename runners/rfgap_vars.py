@@ -6,7 +6,6 @@ def rfgap_mean(x, y = None, x_test = None, random_state = None, **kwargs):
                  return_scores=False, return_multi_impute=False,  x_test = x_test, random_state=random_state, **kwargs)
 
 
-
 def rfgap_mean_global(x, y = None, x_test = None, random_state = None, **kwargs):
     return rfgap_impute(x, y, n_iters=10, initialization='mean', global_initialization=True, 
                  numeric_metric='r2', categorical_metric='f1', internal_check=True, 
