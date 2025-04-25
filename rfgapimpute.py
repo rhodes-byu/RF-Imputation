@@ -311,7 +311,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
 
     # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
-        x_imputed = stat_impute(x) if global_initialization else stat_impute(x, y = y)
+        x_imputed = stat_impute(x, statistic = 'mean') if global_initialization else stat_impute(x, y = y, statistic = 'mean')
 
     elif initialization == 'median':
         x_imputed = stat_impute(x, statistic = 'median') if global_initialization else stat_impute(x, statistic = 'median', y = y)
