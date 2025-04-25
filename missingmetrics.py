@@ -49,7 +49,7 @@ def instance_metrics(x, imputed, missing=None):
 
     # Default missing values mask if not provided
     if missing is None:
-        missing = x.notnull()
+        missing = x.isnull()
 
     # Identify numeric and categorical features
     numeric_features = x.select_dtypes(include=['float']).columns
@@ -164,7 +164,7 @@ def feature_metrics(x, imputed, missing=None):
     """
 
     if missing is None:
-        missing = x.notnull()
+        missing = x.isnull()
 
     numeric_features = x.select_dtypes(include=['float']).columns
     categorical_features = x.select_dtypes(exclude=['float']).columns
@@ -182,40 +182,47 @@ def feature_metrics(x, imputed, missing=None):
         # true_values = x[feature][missing[feature]]
         # imputed_values = imputed[feature][missing[feature]]
 
-        true_values = x[feature]
-        imputed_values = imputed[feature]
+        try:
 
-        if sum(missing[feature]) == 0:
-            # Skip features with no missing values
-            continue
+            true_values = x[feature]
+            imputed_values = imputed[feature]
 
-        # Wasserstein distance (continuous)
-        wasserstein = wasserstein_distance(true_values, imputed_values)
-        feature_scores['numeric'][feature] = {
-            'Wasserstein Distance': wasserstein,
-        }
-        numeric_metrics.append(wasserstein)
+            if sum(missing[feature]) == 0:
+                # Skip features with no missing values
+                continue
 
-        # KL divergence (continuous): Use Kernel Density Estimation (KDE)
-        kde_true = gaussian_kde(true_values)
-        kde_imputed = gaussian_kde(imputed_values)
+            # Wasserstein distance (continuous)
+            wasserstein = wasserstein_distance(true_values, imputed_values)
+            feature_scores['numeric'][feature] = {
+                'Wasserstein Distance': wasserstein,
+            }
+            numeric_metrics.append(wasserstein)
 
-        # Estimate the KL divergence by evaluating the density estimates
-        min_val = min(np.min(true_values), np.min(imputed_values))
-        max_val = max(np.max(true_values), np.max(imputed_values))
+            # KL divergence (continuous): Use Kernel Density Estimation (KDE)
+            kde_true = gaussian_kde(true_values)
+            kde_imputed = gaussian_kde(imputed_values)
 
-        x_vals = np.linspace(min_val, max_val, 1000)
-        true_density = kde_true(x_vals)
-        imputed_density = kde_imputed(x_vals)
+            # Estimate the KL divergence by evaluating the density estimates
+            min_val = min(np.min(true_values), np.min(imputed_values))
+            max_val = max(np.max(true_values), np.max(imputed_values))
 
-        # Ensure no zero densities to avoid log(0)
-        true_density += 1e-10
-        imputed_density += 1e-10
+            x_vals = np.linspace(min_val, max_val, 1000)
+            true_density = kde_true(x_vals)
+            imputed_density = kde_imputed(x_vals)
 
-        # KL divergence (continuous)
-        kl_div = entropy(true_density, imputed_density)
-        feature_scores['numeric'][feature]['KL Divergence'] = kl_div
-        numeric_metrics.append(kl_div)
+            # Ensure no zero densities to avoid log(0)
+            true_density += 1e-10
+            imputed_density += 1e-10
+
+            # KL divergence (continuous)
+            kl_div = entropy(true_density, imputed_density)
+            feature_scores['numeric'][feature]['KL Divergence'] = kl_div
+            numeric_metrics.append(kl_div)
+
+        # TODO: See if this is what we want
+        except Exception as e:
+            feature_scores['numeric'][feature]['KL Divergence'] = np.nan
+            numeric_features.append(np.nan)
 
     # Categorical features: KL divergence
     for feature in categorical_features:
