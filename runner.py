@@ -95,8 +95,11 @@ def process_dataset(idx, pct, random_state):
                 save_results_to_disk(results, fname)
 
             except Exception as e:
-                print(f"Error processing {fname} with method {method_name} on {miss_type} data:")
-                traceback.print_exc()
+                error_message = f"Error processing {fname} with method {method_name} on {miss_type} data:\n"
+                with open("runner_errors.txt", "a") as error_file:
+                    error_file.write(error_message)
+                    traceback.print_exc(file=error_file)
+                print(error_message)
 
 # Parallel execution
 Parallel(n_jobs=-2)(
