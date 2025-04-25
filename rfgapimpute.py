@@ -441,8 +441,10 @@ def normalize_rows(matrix):
         A 2D array with the same shape as the input matrix, but with each row normalized.
         Rows with a sum of zero will be set to zero.
     """
-    row_sums = matrix.sum(axis=1, keepdims=True)
-    return np.where(row_sums != 0, matrix / row_sums, 0)
+
+    with np.errstate(divide='ignore', invalid='ignore'):
+        row_sums = matrix.sum(axis=1, keepdims=True)
+        return np.where(row_sums != 0, matrix / row_sums, 0)
 
 
 def get_missing(df):
