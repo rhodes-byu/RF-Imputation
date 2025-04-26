@@ -223,8 +223,7 @@ def feature_metrics(x, imputed, missing=None):
         # TODO: See if this is what we want
         except Exception as e:
             feature_scores['numeric'][feature]['KL Divergence'] = np.nan
-            numeric_features.append(np.nan)
-            continue
+            numeric_metrics.append(np.nan)
 
     # Categorical features: KL divergence
     for feature in categorical_features:
