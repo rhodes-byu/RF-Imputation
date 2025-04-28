@@ -321,7 +321,7 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
 
     if x_test is not None:
         if initialization == 'mean':
-            x_test_imputed = stat_impute(x_test) if global_initialization else stat_impute(x_test)
+            x_test_imputed = stat_impute(x_test, statistic = 'mean') if global_initialization else stat_impute(x_test, statistic = 'mean')
 
         elif initialization == 'median':
             x_test_imputed = stat_impute(x_test, statistic = 'median') if global_initialization else stat_impute(x_test, statistic = 'median')
