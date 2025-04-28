@@ -6,6 +6,7 @@ class_idx = openml.study.get_suite('OpenML-CC18').data
 class_idx = openml.datasets.list_datasets(data_id = class_idx, output_format = 'dataframe')
 class_idx = class_idx[class_idx['NumberOfInstancesWithMissingValues'] == 0]
 class_idx = class_idx[class_idx['NumberOfInstances'] < 5000]
+class_idx = class_idx[class_idx['NumberOfFeatures'] < 100]
 class_idx.sort_values(by = 'NumberOfInstances', ascending = True, inplace = True)
 class_idx = class_idx.did.values.tolist()
 
@@ -13,6 +14,7 @@ reg_idx = openml.study.get_suite(353).data
 reg_idx = openml.datasets.list_datasets(data_id = reg_idx, output_format = 'dataframe')
 reg_idx = reg_idx[reg_idx['NumberOfInstancesWithMissingValues'] == 0]
 reg_idx = reg_idx[reg_idx['NumberOfInstances'] < 5000]
+reg_idx = reg_idx[reg_idx['NumberOfFeatures'] < 100]
 reg_idx.sort_values(by = 'NumberOfInstances', ascending = True, inplace = True)
 reg_idx = reg_idx.did.values.tolist()
 
