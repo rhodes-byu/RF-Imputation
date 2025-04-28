@@ -102,7 +102,7 @@ def process_dataset(idx, pct, random_state):
                 print(error_message)
 
 # Parallel execution
-Parallel(n_jobs=5)(
+Parallel(n_jobs=-2)(
     delayed(process_dataset)(idx, pct, random_state)
     for idx in class_idx
     for pct in pcts
