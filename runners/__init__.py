@@ -20,5 +20,13 @@ unsupervised = [mice_unsupervised, missforest_unsupervised,
                 median_impute_global, kmeans_unsupervised]
 
 
+regression_methods = [rfgap_mean_global,
+                        rfgap_median_global, rfgap_knn_global,
+                        mice_unsupervised, missforest_unsupervised,
+                        knn_unsupervised, mean_impute_global,
+                        median_impute_global, kmeans_unsupervised]
+
+
+
 
 all_methods = supervised + unsupervised
