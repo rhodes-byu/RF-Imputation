@@ -352,15 +352,6 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
                 x_imputed, x_imputed_nonmissing = proximity_impute_iteration(x_imputed, missing, proximities, return_nonmissing=True)
 
 
-            # Save x, x_imputed_nonmissing, and ~missing to a text file for debugging
-            with open("debug_rfgapimpute.txt", "w") as debug_file:
-                debug_file.write("x:\n")
-                debug_file.write(x.to_string())
-                debug_file.write("\n\nx_imputed_nonmissing:\n")
-                debug_file.write(x_imputed_nonmissing.to_string())
-                debug_file.write("\n\n~missing:\n")
-                debug_file.write((~missing).to_string())
-
             numeric_score, categorical_score = missing_metrics(
                 x, x_imputed_nonmissing, ~missing, numeric_metric=numeric_metric, categorical_metric=categorical_metric
             )
