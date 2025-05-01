@@ -31,13 +31,11 @@ unsupervised = [mice_unsupervised, missforest_unsupervised,
                 median_impute_global, kmeans_unsupervised]
 
 
-regression_methods = [rfgap_mean, rfgap_mean_global, rfgap_median,
-                    rfgap_median_global, rfgap_knn, rfgap_knn_global,
-                    rfgap_1_var, rfgap_n_var,
-                    rfgap_mean_1_var, rfgap_knn_1_var,
-                    rfgap_mean_no_check, rfgap_mean_global_no_check,
-                    rfgap_median_no_check, rfgap_median_global_no_check,
-                    rfgap_knn_no_check, rfgap_knn_global_no_check,
+regression_methods = [rfgap_mean_global,
+                    rfgap_median_global, rfgap_knn_global,
+                    rfgap_mean_global_no_check,
+                    rfgap_median_global_no_check,
+                    rfgap_knn_global_no_check,
                         mice_unsupervised, missforest_unsupervised,
                         knn_unsupervised, mean_impute_global,
                         median_impute_global, kmeans_unsupervised]
