@@ -100,7 +100,7 @@ def instance_metrics(x, imputed, missing=None):
             # Store individual metrics for categorical features
             feature_scores['categorical'][feature] = {
             'Accuracy': accuracy_score(true_values, imputed_values),
-            'F1': f1_score(true_values, imputed_values, average='weighted'),
+            'F1': safe_f1_score(true_values, imputed_values, average='weighted'),
             'Sensitivity': recall_score(true_values, imputed_values, average='weighted'),
             'Mutual Info': mutual_info_score(true_values, imputed_values),
             }
@@ -410,7 +410,7 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
             categorical_metrics[feature] = accuracy_score(true_values, imputed_values)
         elif categorical_metric.lower() == 'f1':
 
-            categorical_metrics[feature] = f1_score(true_values, imputed_values, average='weighted')
+            categorical_metrics[feature] = safe_f1_score(true_values, imputed_values, average='weighted')
 
     # Calculate averages for numeric and categorical metrics
     avg_numeric_metric = np.mean(list(numeric_metrics.values())) if numeric_metrics else None
@@ -418,3 +418,9 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
 
     return avg_numeric_metric, avg_categorical_metric
 
+
+
+def safe_f1_score(y_true, y_pred, average = 'weighted'):
+    y_true = np.asarray(y_true).astype(int).flatten()
+    y_pred = np.asarray(y_pred).astype(int).flatten()
+    return f1_score(y_true, y_pred, average = average)
