@@ -11,10 +11,11 @@ import os
 import pickle
 from pathlib import Path
 import traceback
+from utils import save_to_pkl, load_from_pkl
 
 # Load datasets
 reg_datasets = load_reg_data()
-class_idx = [key for key in reg_datasets.keys()]
+data_idx = [key for key in reg_datasets.keys()]
 
 # Random seeds and missing percentages
 np.random.seed(42)
@@ -25,24 +26,13 @@ pcts = [.10, .30, .50, .70]
 output_dir = Path("imputation_results_reg")
 output_dir.mkdir(parents=True, exist_ok=True)
 
-# Save/load helpers
-def save_results_to_disk(data, filename):
-    with open(filename, "wb") as f:
-        pickle.dump(data, f)
-
-def load_results_if_exists(filename):
-    if os.path.exists(filename):
-        with open(filename, "rb") as f:
-            return pickle.load(f)
-    return None
-
 # Main processing function
 def process_dataset(idx, pct, random_state):
     name = reg_datasets[idx]['name']
     print(name)
 
     X = reg_datasets[idx]['X']
-    y = pd.Series(pd.Categorical(reg_datasets[idx]['y']).codes, name='class')
+    y = pd.Series(reg_datasets[idx]['y'], name='class')
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
@@ -91,7 +81,7 @@ def process_dataset(idx, pct, random_state):
                     }
                 }
 
-                save_results_to_disk(results, fname)
+                save_to_pkl(results, fname)
 
             except Exception as e:
                 error_message = f"Error processing {fname} with method {method_name} on {miss_type} data:\n"
@@ -103,7 +93,7 @@ def process_dataset(idx, pct, random_state):
 # Parallel execution
 Parallel(n_jobs=-2)(
     delayed(process_dataset)(idx, pct, random_state)
-    for idx in class_idx
+    for idx in data_idx
     for pct in pcts
     for random_state in random_states
 )
