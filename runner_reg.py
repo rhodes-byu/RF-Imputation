@@ -95,7 +95,7 @@ def process_dataset(idx, pct, random_state):
 
             except Exception as e:
                 error_message = f"Error processing {fname} with method {method_name} on {miss_type} data:\n"
-                with open("runner_errors.txt", "a") as error_file:
+                with open("runner_reg_errors.txt", "a") as error_file:
                     error_file.write(error_message)
                     traceback.print_exc(file=error_file)
                 print(error_message)
