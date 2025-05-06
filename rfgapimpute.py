@@ -3,13 +3,14 @@ import pandas as pd
 import numpy as np
 from rfgap import RFGAP
 from missingmetrics import missing_metrics
+import warnings
 
 # TODO: Return RF from best model?
 #----------------------------------------------------------------------------------#
 #<><><><><><><><><><><><><><><><><> Mean Impute <><><><><><><><><><><><><><><><><>#
 #----------------------------------------------------------------------------------#
 
-def stat_impute(df, statistic = 'mean', y=None):
+def stat_impute(df, statistic = 'mean', y = None):
 
     """
     Perform mean imputation on continuous variables and mode imputation on categorical variables.
@@ -309,6 +310,21 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
         'oob_scores': []
     }
 
+
+    y_dtype = np.asarray(y).dtype
+
+    if not global_initialization and np.issubdtype(y_dtype, np.floating):
+        warnings.warn(
+            "Regression targets detected are but 'global_initialization' is False. "
+            "Cannot run initialization conditional on the response. "
+            "Setting 'global_initialization' to True." 
+        )
+
+        global_initialization = True
+
+
+
+
     # Initialize the imputed DataFrame based on the chosen initialization method
     if initialization == 'mean':
         x_imputed = stat_impute(x, statistic = 'mean') if global_initialization else stat_impute(x, y = y, statistic = 'mean')
@@ -321,13 +337,13 @@ def rfgap_impute(x, y, n_iters=10, initialization='median', global_initializatio
 
     if x_test is not None:
         if initialization == 'mean':
-            x_test_imputed = stat_impute(x_test, statistic = 'mean') if global_initialization else stat_impute(x_test, statistic = 'mean')
+            x_test_imputed = stat_impute(x_test, statistic = 'mean')
 
         elif initialization == 'median':
-            x_test_imputed = stat_impute(x_test, statistic = 'median') if global_initialization else stat_impute(x_test, statistic = 'median')
+            x_test_imputed = stat_impute(x_test, statistic = 'median')
 
         elif initialization == 'knn':
-            x_test_imputed = knn_impute(x_test) if global_initialization else knn_impute(x_test)
+            x_test_imputed = knn_impute(x_test)
 
 
     # Store initial imputation
