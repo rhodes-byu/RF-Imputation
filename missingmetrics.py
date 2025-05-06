@@ -106,7 +106,7 @@ def instance_metrics(x, imputed, missing=None):
             }
         except Exception as e:
             # Save error details to an external file
-            with open("error_log.txt", "a") as error_file:
+            with open("missing_metrics_error_log.txt", "a") as error_file:
                 error_file.write(f"Error processing feature: {feature}\n")
                 error_file.write(f"Error message: {str(e)}\n")
                 error_file.write(f"True values: {true_values.tolist()}\n")
