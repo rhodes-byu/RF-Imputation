@@ -13,16 +13,16 @@ from pathlib import Path
 import traceback
 from utils import save_to_pkl, load_from_pkl
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
-from sklearn.utils.multiclass import type_of_target
+# from sklearn.utils.multiclass import type_of_target
 from sklearn.metrics import f1_score
 from sklearn.metrics import r2_score
 
 # Load datasets
 class_datasets = load_class_data()
 ret_datasets = load_reg_data()
-all_datasets = {**class_datasets, **ret_datasets}
+all_datasets = {**ret_datasets, **class_datasets}
 
-data_idx = [key for key in class_datasets.keys()]
+data_idx = [key for key in all_datasets.keys()]
 
 # Random seeds and missing percentages
 np.random.seed(42)
@@ -40,22 +40,28 @@ def process_dataset(idx, pct, random_state):
     print(name)
 
     X = all_datasets[idx]['X']
-    y = pd.Series(pd.Categorical(all_datasets[idx]['y']).codes, name='class')
+    y = all_datasets[idx]['y']
+
+    y_dtype = np.asarray(y).dtype
+
+    if np.issubdtype(y_dtype, np.floating):
+        model = KNeighborsRegressor()
+        y = pd.Series(pd.Categorical(all_datasets[idx]['y']).codes, name='class')
+        is_classification = False
+    else:
+        model = KNeighborsClassifier()
+        is_classification = True
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=random_state)
 
-    target_type = type_of_target(y)
 
-    if target_type in ("binary", "multiclass"):
-        model = KNeighborsClassifier()
-    elif target_type in ("continuous", "continuous-multioutput"):
-        model = KNeighborsRegressor()
-    else:
-        raise ValueError(f"Unsupported target type: {target_type}")
-    
+
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
-    complete_score = f1_score(y_test, y_pred, average='weighted') if target_type in ("binary", "multiclass") else r2_score(y_test, y_pred)
+
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    complete_score = f1_score(y_test, y_pred, average='weighted') if is_classification else r2_score(y_test, y_pred)
 
     missing_patterns = {
         "mcar": remove_mcar(X_train, pct, random_state=random_state),
@@ -85,11 +91,11 @@ def process_dataset(idx, pct, random_state):
                 y_pred = model.predict(X_test)
                 
                 # TODO: Review this
-                if target_type in ("binary", "multiclass"):
+                if is_classification:
                     score_imp = f1_score(y_test, y_pred_imp, average='weighted')
                     score = f1_score(y_test, y_pred, average='weighted')
 
-                elif target_type in ("continuous", "continuous-multioutput"):
+                elif not is_classification:
                     score_imp = r2_score(y_test, y_pred_imp)
                     score = r2_score(y_test, y_pred)
 
@@ -114,7 +120,7 @@ def process_dataset(idx, pct, random_state):
                 print(error_message)
 
 # Parallel execution
-Parallel(n_jobs=-2)(
+Parallel(n_jobs=20)(
     delayed(process_dataset)(idx, pct, random_state)
     for idx in data_idx
     for pct in pcts
