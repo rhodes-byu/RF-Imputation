@@ -5,7 +5,7 @@ from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import SimpleImputer, KNNImputer, IterativeImputer
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import NearestNeighbors
-from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, mean_squared_error, r2_score
 from scipy.stats import pearsonr
 from sklearn.inspection import permutation_importance
@@ -27,12 +27,16 @@ import json
 
 # Function to evaluate KNN classifier
 def evaluate_knn(x_train, y_train, x_test, y_test):
-    knn = KNeighborsClassifier(n_neighbors=5)
+    knn = KNeighborsRegressor(n_neighbors=5)
     knn.fit(x_train, y_train)
     y_pred = knn.predict(x_test)
     knn_metrics = {
-        'accuracy': accuracy_score(y_test, y_pred),
-        'f1': f1_score(y_test, y_pred, average='weighted'),
+
+        # 'accuracy': accuracy_score(y_test, y_pred),
+        # 'f1': f1_score(y_test, y_pred, average='weighted'),
+        'mse': mean_squared_error(y_test, y_pred),
+        'r2': r2_score(y_test, y_pred)
+
     }
     return knn, knn_metrics
 
@@ -84,11 +88,11 @@ def create_feature_importance_dict(method, name, seed, pct, feature, importance_
 # Function to load imputed datasets and evaluate predictive performance
 def evaluate_predictive_performance(pct, seed, name):
     results = []
-    feature_metrics_list = []
+    # feature_metrics_list = []
 
     try:
         # Load the original dataset
-        dataset = pd.read_csv(f'/Users/samballs/Documents/STAT_RESEARCH/RF-Imputation/datasets/classification/{name}.csv')
+        dataset = pd.read_csv(f'/yunity/sballs9/RF-Imputation/datasets/regression/{name}.csv')
         print(f"Loaded dataset {name} with shape {dataset.shape}")
 
         df_missing, x_train, x_test, x_test_missing, y_train, y_test = get_missing_df(dataset, pct, seed)
@@ -221,10 +225,14 @@ def evaluate_predictive_performance(pct, seed, name):
                     'dataset': name,
                     'random_state': seed,
                     'pct_removed': pct,
-                    'KNN Accuracy (Full Test Set)': knn_metrics_full['accuracy'],
-                    'KNN F1 (Full Test Set)': knn_metrics_full['f1'],
-                    'KNN Accuracy (Imputed Test Set)': float('nan'),
-                    'KNN F1 (Imputed Test Set)': float('nan'),
+                    # 'KNN Accuracy (Full Test Set)': knn_metrics_full['accuracy'],
+                    # 'KNN F1 (Full Test Set)': knn_metrics_full['f1'],
+                    # 'KNN Accuracy (Imputed Test Set)': float('nan'),
+                    # 'KNN F1 (Imputed Test Set)': float('nan'),
+                    'KNN MSE (Full Test Set)': knn_metrics_full['mse'],
+                    'KNN R2 (Full Test Set)': knn_metrics_full['r2'],
+                    'KNN MSE (Imputed Test Set)': float('nan'),
+                    'KNN R2 (Imputed Test Set)': float('nan'),
                 }
                 
                 # Skip evaluation on the imputed test set for methods that require test labels
@@ -254,8 +262,8 @@ def evaluate_predictive_performance(pct, seed, name):
                     
                     # Add the imputed test set metrics to the results
                     knn_metrics.update({
-                        'KNN Accuracy (Imputed Test Set)': knn_metrics_imputed['accuracy'],
-                        'KNN F1 (Imputed Test Set)': knn_metrics_imputed['f1'],
+                        'KNN MSE (Imputed Test Set)': knn_metrics_imputed['mse'],
+                        'KNN R2 (Imputed Test Set)': knn_metrics_imputed['r2'],
                     })
                     
                     results.append(knn_metrics)
@@ -310,7 +318,7 @@ def evaluate_predictive_performance(pct, seed, name):
     return results
 
 if __name__ == '__main__':
-    datasets = ['AirfoilSelfNoise', 'Automobile', 'AutoMPG', 'CommunityCrime', 'ConcreteCompressiveStrength', 'EnergyEfficiency', 'Hydrodynamics', 'IstanbulStock', 'OpticalNetwork', 'Parkinsons', 'SML2010'] 
+    datasets = ['abalone', 'auction_verification', 'cars', 'ConcreteSlumpTest', 'forest_fires', 'QSAR_fish_toxicity', 'red_wine', 'socmob', 'solar_flare', 'space_ga', 'student_performance_por', 'white_wine', 'AirfoilSelfNoise', 'Automobile', 'AutoMPG', 'CommunityCrime', 'ConcreteCompressiveStrength', 'EnergyEfficiency', 'Hydrodynamics', 'IstanbulStock', 'OpticalNetwork', 'Parkinsons', 'SML2010']     
     random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606] 
     percents_removed = [0.1, 0.3, 0.5, 0.7] 
 
@@ -333,7 +341,7 @@ if __name__ == '__main__':
         all_metrics_list.append(result)
 
     # Save the all_metrics_list to a file
-    with open('predictive_performance_metrics.json', 'w') as f:
+    with open('predictive_performance_metrics_reg.json', 'w') as f:
         json.dump(all_metrics_list, f)
 
     # # Save the all_feature_metrics_list to a file
