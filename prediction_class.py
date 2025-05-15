@@ -247,7 +247,7 @@ def evaluate_predictive_performance(pct, seed, name):
     return results
 
 if __name__ == '__main__':
-    datasets = ['iris', 'heart_disease', 'hepatitis', 'hill_valley', 'ionosphere', 'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform', 'titanic', 'crx'] 
+    datasets = ['analcatdata_dmft', 'banknote-authentication', 'blood-transfusion-service-center', 'climate-model-simulation-crashes', 'cmc', 'credit-g', 'ilpd', 'kc1', 'kc2', 'kr-vs-kp', 'mfeat-fourier', 'mfeat-karhunen', 'mfeat-morphological', 'mfeat-zernike', 'ozone-level-8hr', 'pc1', 'pc3', 'pc4', 'qsar-biodeg', 'segment', 'spambase', 'splice', 'steel-plates-fault', 'vehicle', 'vowel', 'wdbc', 'wilt', 'iris', 'heart_disease', 'hepatitis', 'hill_valley', 'ionosphere', 'glass', 'wine', 'diabetes', 'seeds', 'treeData', 'waveform', 'titanic', 'crx'] 
     random_seeds = [42, 123, 456, 789, 101, 202, 303, 404, 505, 606] 
     percents_removed = [0.1, 0.3, 0.5, 0.7] 
 
@@ -264,5 +264,5 @@ if __name__ == '__main__':
         all_metrics_list.append(result)
 
     # Save the all_metrics_list to a file
-    with open('predictive_performance_metrics.json', 'w') as f:
+    with open('predictive_performance_metrics_class.json', 'w') as f:
         json.dump(all_metrics_list, f)
