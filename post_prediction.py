@@ -19,8 +19,8 @@ from sklearn.metrics import r2_score
 
 # Load datasets
 class_datasets = load_class_data()
-ret_datasets = load_reg_data()
-all_datasets = {**ret_datasets, **class_datasets}
+reg_datasets = load_reg_data()
+all_datasets = {**reg_datasets, **class_datasets}
 
 data_idx = [key for key in all_datasets.keys()]
 
