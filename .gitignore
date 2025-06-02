@@ -168,3 +168,4 @@ tables
 imputation_results
 imputation_results_reg
 post_prediction_results
+perm_results
