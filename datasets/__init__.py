@@ -19,7 +19,6 @@ reg_idx.sort_values(by = 'NumberOfInstances', ascending = True, inplace = True)
 reg_idx = reg_idx.did.values.tolist()
 
 
-
 def load_reg_data():
     """Load regression datasets from OpenML.
 
