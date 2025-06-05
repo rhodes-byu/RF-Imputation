@@ -68,13 +68,16 @@ def instance_metrics(x, imputed, missing=None):
             # Skip features with no missing values
             continue
 
-        # Ensure non-empty and non-constant inputs for correlation calculations
-        if len(true_values) > 1 and len(set(true_values)) > 1 and len(set(imputed_values)) > 1:
+        true_values = np.asarray(true_values)
+        imputed_values = np.asarray(imputed_values)
+
+        if len(true_values) > 1 and len(np.unique(true_values)) > 1 and len(np.unique(imputed_values)) > 1:
             pearson_corr = np.corrcoef(true_values, imputed_values)[0, 1]
             spearman_corr = spearmanr(true_values, imputed_values).correlation
         else:
             pearson_corr = np.nan
             spearman_corr = np.nan
+
 
         # Store individual metrics for numeric features
         feature_scores['numeric'][feature] = {
