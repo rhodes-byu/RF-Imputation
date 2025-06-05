@@ -34,6 +34,9 @@ def stat_impute(df, y = None, statistic = 'mean'):
             elif statistic == 'median':
                 df_imp[continuous_features] = df_imp[continuous_features].transform(lambda x: x.fillna(x.median()))
 
+            # Added fix to ignore pandas.core.arrays.floating.FloatingArray
+            df_imp[continuous_features] = df_imp[continuous_features].astype('float64')
+            
         if len(other_features) > 0:
             df_imp[other_features] = df_imp[other_features].transform(lambda x: x.fillna(x.mode()[0]))
 
@@ -43,6 +46,9 @@ def stat_impute(df, y = None, statistic = 'mean'):
                 df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.mean()))
             elif statistic == 'median':
                 df_imp[continuous_features] = df_imp.groupby(y)[continuous_features].transform(lambda x: x.fillna(x.median()))
+
+            # Added fix to ignore pandas.core.arrays.floating.FloatingArray
+            df_imp[continuous_features] = df_imp[continuous_features].astype('float64')
             
         if len(other_features) > 0:
             df_imp[other_features] = df_imp.groupby(y)[other_features].transform(lambda x: x.fillna(x.mode()[0]))
