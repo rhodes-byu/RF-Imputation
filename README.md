@@ -1,58 +1,75 @@
 # RF-Imputation
 
-datasets - folder containing two subfolders, one with datasets used for classification tasks and one with datasets used for regression tasks
+A comprehensive repository for missing data imputation research, featuring the RFGAP (Random Forest with Gap-filling) algorithm and comparison with traditional imputation methods.
 
-test_results - folder with all of the results tables from the direct evaluation of imputation on the test sets of the classification datasets
+## Overview
 
-test_results_reg - folder with all of the results tables from the direct evaluation of imputation on the test sets of the regression datasets
+This repository implements and evaluates various missing data imputation methods, with a focus on the novel RFGAP algorithm. It provides tools for generating different types of missingness patterns (MCAR, MAR, MNAR), performing imputation, and evaluating performance across both classification and regression tasks.
 
-train_results - folder with all of the results tables from the direct evaluation of imputation on the train sets of the classification datasets
+## Repository Structure
 
-train_results_reg - folder with all of the results tables from the direct evaluation of imputation on the train sets of the regression datasets
+### Core Imputation Methods
+- **`rfgap.py`** - Core RFGAP algorithm implementation with RFGAP and RFGAPImputer classes
+- **`rfgapimpute.py`** - High-level interface for RFGAP imputation
+- **`emimpute.py`** - Expectation-Maximization (EM) algorithm imputation
+- **`kmeansimpute.py`** - K-Means clustering-based imputation
 
-class_permutation_plots.pdf - plots for each classification dataset that show the avg error values of a subset of important and unimportant variables (where importance is determined by the permutation_importance function from sklearn)
+### Traditional Methods (methods/ directory)
+- **`methods.py`** - Baseline imputation methods (median, mean)
+- **`mice.py`** - Multiple Imputation by Chained Equations
+- **`missforest.py`** - MissForest (Random Forest) imputation
+- **`knn.py`** - K-Nearest Neighbors imputation
+- **`statimp.py`** - Statistical imputation methods
 
-emimpute.py - script to perform imputation using the EM algorithm
+### Data Processing
+- **`makemissing.py`** - Generate missing data patterns (MCAR, MAR, MNAR)
+- **`missingmetrics.py`** - Evaluation metrics for missing data imputation
+- **`utils.py`** - Utility functions for data handling
 
-evaluation_class.ipynb - notebook to create direct evaluation tables for classification data
+### Experimental Scripts
+- **`runner.py`** - Main experiment runner for classification datasets
+- **`runner_reg.py`** - Main experiment runner for regression datasets
+- **`permutation_importance.py`** - Feature importance analysis using permutation
+- **`prediction_class.py`** - Predictive performance evaluation for classification
+- **`prediction_reg.py`** - Predictive performance evaluation for regression
+- **`post_prediction.py`** - Post-hoc analysis of predictions
 
-evaluation_class.py - script to obtain direct evaluation metrics for classification data
+### Analysis Notebooks (notebooks/ directory)
+- **`perm_importance_analysis.ipynb`** - Analysis of feature importance differences
+- **`predictive_performance_analysis.ipynb`** - Comprehensive performance analysis
+- **`compile_perm.ipynb`** - Compile permutation importance results
+- **`compile_post.ipynb`** - Compile post-prediction analysis
 
-evaluation_reg.ipynb - notebook to create direct evaluation tables for regression data
+### Data and Results
+- **`datasets/`** - Classification and regression datasets
+- **`results/`** - Experimental results and performance metrics
+- **`imputation_results/`** - Stored imputation results for classification
+- **`imputation_results_reg/`** - Stored imputation results for regression
+- **`test_results/`** - Direct evaluation results on test sets
+- **`train_results/`** - Direct evaluation results on training sets
+- **`perm_results/`** - Permutation importance analysis results
 
-evaluation_reg.py - script to obtain direct evaluation metrics for regression data
+## Key Functions
 
-kmeansimpute.py - script to perform imputation using the K-Means method
+### Data Generation
+- `remove_mcar()` - Generate Missing Completely at Random patterns
+- `remove_mar()` - Generate Missing at Random patterns  
+- `remove_mnar()` - Generate Missing Not at Random patterns
 
-makemissing.py - script that preprocesses the data by performing transformations and introducing missing values under some mechanism of missingness
+### Imputation Methods
+- `rfgap_impute()` - RFGAP algorithm imputation
+- `kmeans_impute()` - K-means clustering imputation
+- `impute_em()` - EM algorithm imputation
+- `run_mice()`, `run_missforest()`, `run_knn()` - Traditional method wrappers
 
-methods.py - script to perform imputation using the median, missforest, mice, or knn methods
+### Evaluation
+- `instance_metrics()` - Instance-level imputation quality metrics
+- `feature_metrics()` - Feature-level imputation quality metrics  
+- `joint_metrics()` - Joint distribution preservation metrics
 
-missingmetrics.py - script that defines functions for obtaining instance-, feature-, and joint-level metrics
+## Usage
 
-perm_importance_analysis.ipynb - notebook to analyze the differences in imputation performance across imputation methods based on variable importance
-
-perm_importance_class.py - script to obtain feature importance metrics for classification data
-
-perm_importance_reg.py - script to obtain feature importance metrics for regression data
-
-prediction_class.py - script to obtain predictive performance metrics for classification data
-
-prediction_reg.py - script to obtain predictive performance metrics for regression data
-
-predictive_performance_analysis.ipynb - notebook to create predictive performance tables for classification and regression data
-
-predictive_performance_metrics_class.csv - csv file of prediction metrics for classification data
-
-predictive_performance_metrics_reg.csv - csv file of prediction metrics for regression data
-
-preprocessing.py - script that preprocesses the data by performing transformations, doing a train-test split, and introducing missing values under some mechanism of missingness
-
-requirements.txt - file with a list of library dependencies
-
-rfgap.py - script that defines the RFGAP and RFGAPImputer classes
-
-rfgap_impute_example.ipynb - notebook with an example of how to perform RFGAP imputation
-
-rfgapimpute.py - script to perform imputation using the RFGAP method
+1. **Install dependencies**: `pip install -r requirements.txt`
+2. **Run experiments**: Execute `runner.py` (classification) or `runner_reg.py` (regression)
+3. **Analyze results**: Use notebooks in the `notebooks/` directory for comprehensive analysis
 
