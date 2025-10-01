@@ -1,9 +1,0 @@
-method,Wasserstein Distance (mean ± sem),KL Divergence (mean ± sem),Feature,Rank_F
-global_median_test,nan ± nan,nan ± nan,,0
-missforest_test,0.37 ± 0.01,0.7 ± 0.05,2.0,1
-rfgap_knn_test,0.42 ± 0.01,2.08 ± 0.28,2.9,2
-mice_test,0.41 ± 0.01,1.66 ± 0.21,3.19,3
-rfgap_median_test,0.47 ± 0.01,2.56 ± 0.28,4.22,4
-rfgap_mean_test,0.48 ± 0.01,2.52 ± 0.28,4.35,5
-knn_test,0.45 ± 0.01,1.81 ± 0.1,4.36,6
-k_means_test,0.7 ± 0.06,4.88 ± 2.34,6.04,7

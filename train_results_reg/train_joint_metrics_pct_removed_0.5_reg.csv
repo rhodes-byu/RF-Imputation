@@ -1,9 +1,0 @@
-method,Joint Metrics (mean ± sem),Joint,Rank_J
-missforest,0.65 ± 0.1,1.42,1
-mice,0.82 ± 0.11,3.29,2
-rfgap_knn_train,2.25 ± 0.48,3.49,3
-rfgap_mean_train,3.04 ± 0.68,4.0,4
-rfgap_median_train,3.24 ± 0.77,4.16,5
-knn,1.08 ± 0.16,4.35,6
-median,2.35 ± 0.47,5.54,7
-k_means,0.38 ± 0.03,7.07,8

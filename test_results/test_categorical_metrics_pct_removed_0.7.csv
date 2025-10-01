@@ -1,9 +1,0 @@
-method,Accuracy (mean ± sem),F1 (mean ± sem),Sensitivity (mean ± sem),Mutual Info (mean ± sem),Categorical,Rank_C
-k_means_test,nan ± nan,nan ± nan,nan ± nan,nan ± nan,,0
-rfgap_knn_test,0.34 ± 0.03,0.3 ± 0.03,0.34 ± 0.03,0.67 ± 0.09,3.06,1
-rfgap_median_test,0.35 ± 0.03,0.28 ± 0.03,0.35 ± 0.03,0.6 ± 0.09,3.28,2
-rfgap_mean_test,0.35 ± 0.03,0.29 ± 0.03,0.35 ± 0.03,0.6 ± 0.08,3.29,3
-missforest_test,0.28 ± 0.03,0.27 ± 0.03,0.28 ± 0.03,1.02 ± 0.12,3.58,4
-knn_test,0.27 ± 0.03,0.26 ± 0.03,0.27 ± 0.03,0.93 ± 0.11,4.07,5
-mice_test,0.26 ± 0.03,0.23 ± 0.03,0.26 ± 0.03,0.79 ± 0.1,4.84,6
-global_median_test,0.32 ± 0.04,0.24 ± 0.03,0.32 ± 0.04,0.0 ± 0.0,4.88,7

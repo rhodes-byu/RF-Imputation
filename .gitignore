@@ -160,7 +160,7 @@ cython_debug/
 #.idea/
 
 
-results
+*results*
 results_regression
 results_test
 results_test_regression

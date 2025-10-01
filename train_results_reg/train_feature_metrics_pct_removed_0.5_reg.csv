@@ -1,9 +1,0 @@
-method,Wasserstein Distance (mean ± sem),KL Divergence (mean ± sem),Feature,Rank_F
-median,nan ± nan,nan ± nan,,0
-missforest,0.18 ± 0.01,0.1 ± 0.01,1.1,1
-rfgap_knn_train,0.25 ± 0.01,0.27 ± 0.01,2.77,2
-mice,0.31 ± 0.01,0.59 ± 0.09,3.74,3
-rfgap_mean_train,0.3 ± 0.02,0.41 ± 0.03,3.84,4
-rfgap_median_train,0.31 ± 0.02,0.74 ± 0.18,3.95,5
-knn,0.37 ± 0.01,0.7 ± 0.03,4.9,6
-k_means,0.69 ± 0.06,5.03 ± 0.69,6.36,7

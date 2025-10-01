@@ -1,4 +1,4 @@
-from kmeansimpute import kmeans_impute
+from methods.kmeansimpute import kmeans_impute
 import numpy as np
 import pandas as pd
 
