@@ -14,7 +14,7 @@ from missingmetrics import missing_metrics, instance_metrics, feature_metrics, j
 from rfgapimpute import mean_impute, knn_impute, rfgap_impute
 from kmeansimpute import kmeans_impute
 from emimpute import impute_em
-from preprocessing import missing_prep_transform, train_test, remove_mcar, get_missing_df
+from makemissing import missing_prep_transform, train_test, remove_mcar, get_missing_df
 from methods import run_median, run_missforest, run_knn, run_mice
 
 import sklearn.neighbors._base 
