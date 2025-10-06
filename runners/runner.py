@@ -24,7 +24,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.model_selection import train_test_split
 
-from datasets import load_class_data
+from rfimputation.datasets import load_class_data
 from makemissing import remove_mcar, remove_mnar, remove_mar
 from methods import all_methods
 from missingmetrics import instance_metrics, feature_metrics, joint_metrics

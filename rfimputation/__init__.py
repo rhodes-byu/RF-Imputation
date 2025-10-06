@@ -1,0 +1,29 @@
+"""
+RF-Imputation: A comprehensive library for missing data imputation.
+
+This package provides implementations of various imputation methods including
+the novel RFGAP (Random Forest Gap-filling) algorithm, along with traditional
+methods like MICE, MissForest, and K-NN imputation.
+
+Modules:
+    core: Core imputation algorithms including RFGAP
+    methods: Traditional imputation methods
+    utils: Utility functions for data processing and evaluation
+    datasets: Dataset loading and preprocessing utilities
+"""
+
+__version__ = "0.1.0"
+__author__ = "Rhodes Research Group"
+__email__ = "contact@example.com"
+
+# For now, keep imports simple during restructuring
+# Individual modules can be imported as needed:
+# from rfimputation.core import rfgap
+# from rfimputation.utils import missing, metrics
+# from rfimputation.methods import mice
+
+__all__ = [
+    "__version__",
+    "__author__", 
+    "__email__",
+]

@@ -1,5 +1,5 @@
 from methods import all_methods
-from datasets import load_reg_data, load_class_data
+from rfimputation.datasets import load_reg_data, load_class_data
 from missingmetrics import instance_metrics, feature_metrics, joint_metrics
 from joblib import Parallel, delayed
 from makemissing import missing_prep_transform

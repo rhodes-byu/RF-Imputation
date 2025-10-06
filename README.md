@@ -1,83 +1,192 @@
 # RF-Imputation
 
-A comprehensive repository for missing data imputation research, featuring the RFGAP (Random Forest with Gap-filling) algorithm and comparison with traditional imputation methods.
+[![CI](https://github.com/rhodes-byu/RF-Imputation/workflows/CI/badge.svg)](https://github.com/rhodes-byu/RF-Imputation/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 
-## Overview
+A comprehensive Python library for missing data imputation research, featuring the novel **RFGAP** (Random Forest with Gap-filling) algorithm alongside traditional imputation methods.
 
-This repository implements and evaluates various missing data imputation methods, with a focus on the novel RFGAP algorithm. It provides tools for generating different types of missingness patterns (MCAR, MAR, MNAR), performing imputation, and evaluating performance across both classification and regression tasks.
+## 🚀 Quick Start
 
-## Repository Structure
+### Installation
 
-### Core Imputation Methods
-- **`rfgap.py`** - Core RFGAP algorithm implementation with RFGAP and RFGAPImputer classes
-- **`rfgapimpute.py`** - High-level interface for RFGAP imputation
-- **`emimpute.py`** - Expectation-Maximization (EM) algorithm imputation
-- **`kmeansimpute.py`** - K-Means clustering-based imputation
+#### Install from GitHub
 
-### Traditional Methods (methods/ directory)
-- **`methods.py`** - Baseline imputation methods (median, mean)
-- **`mice.py`** - Multiple Imputation by Chained Equations
-- **`missforest.py`** - MissForest (Random Forest) imputation
-- **`knn.py`** - K-Nearest Neighbors imputation
-- **`statimp.py`** - Statistical imputation methods
+```bash
+# Install the latest version
+pip install git+https://github.com/rhodes-byu/RF-Imputation.git
 
-### Data Processing
-- **`makemissing.py`** - Generate missing data patterns (MCAR, MAR, MNAR)
-- **`missingmetrics.py`** - Evaluation metrics for missing data imputation
-- **`utils.py`** - Utility functions for data handling
+# Install from a specific branch
+pip install git+https://github.com/rhodes-byu/RF-Imputation.git@cleanup
 
-### Experimental Scripts
-- **`runner.py`** - Main experiment runner for classification datasets
-- **`runner_reg.py`** - Main experiment runner for regression datasets
-- **`permutation_importance.py`** - Feature importance analysis using permutation
-- **`prediction_class.py`** - Predictive performance evaluation for classification
-- **`prediction_reg.py`** - Predictive performance evaluation for regression
-- **`post_prediction.py`** - Post-hoc analysis of predictions
+# Install in development mode
+pip install -e git+https://github.com/rhodes-byu/RF-Imputation.git#egg=rfimputation
+```
 
-### Analysis Notebooks (notebooks/ directory)
-- **`perm_importance_analysis.ipynb`** - Analysis of feature importance differences
-- **`predictive_performance_analysis.ipynb`** - Comprehensive performance analysis
-- **`compile_perm.ipynb`** - Compile permutation importance results
-- **`compile_post.ipynb`** - Compile post-prediction analysis
+#### Install from PyPI (when available)
 
-### Data and Results
-- **`datasets/`** - Classification and regression datasets
-- **`results/`** - **NEW ORGANIZED STRUCTURE** - All experimental results
-  - **`results/imputation/`** - Core imputation experiment results
-    - **`classification/`** - Classification imputation results (from runner.py)
-    - **`regression/`** - Regression imputation results (from runner_reg.py)
-  - **`results/post_prediction/`** - Post-prediction analysis results
-  - **`results/permutation_importance/`** - Feature importance analysis results
-  - **`results/logs/`** - Centralized error logs and execution logs
-- **Legacy directories** (to be archived):
-  - **`imputation_results/`** - Old classification results (→ results/imputation/classification/)
-  - **`imputation_results_reg/`** - Old regression results (→ results/imputation/regression/)
-  - **`perm_results/`** - Old permutation results (→ results/permutation_importance/)
-  - **`test_results/`**, **`train_results/`** - Legacy analysis results
+```bash
+pip install rfimputation
+```
 
-## Key Functions
+#### Local Development Installation
 
-### Data Generation
-- `remove_mcar()` - Generate Missing Completely at Random patterns
-- `remove_mar()` - Generate Missing at Random patterns  
-- `remove_mnar()` - Generate Missing Not at Random patterns
+```bash
+git clone https://github.com/rhodes-byu/RF-Imputation.git
+cd RF-Imputation
+pip install -e .
+```
 
-### Imputation Methods
-- `rfgap_impute()` - RFGAP algorithm imputation
-- `kmeans_impute()` - K-means clustering imputation
-- `impute_em()` - EM algorithm imputation
-- `run_mice()`, `run_missforest()`, `run_knn()` - Traditional method wrappers
+### Basic Usage
 
-### Evaluation
-- `instance_metrics()` - Instance-level imputation quality metrics
-- `feature_metrics()` - Feature-level imputation quality metrics  
-- `joint_metrics()` - Joint distribution preservation metrics
+```python
+import rfimputation as rfi
+import pandas as pd
+import numpy as np
 
-## Usage
+# Create sample data with missing values
+data = pd.DataFrame({
+    'A': [1, 2, np.nan, 4, 5],
+    'B': [5, np.nan, 3, 2, 1], 
+    'C': [1, 2, 3, np.nan, 5]
+})
 
-1. **Install dependencies**: `pip install -r requirements.txt`
-2. **Run experiments**: Execute `runner.py` (classification) or `runner_reg.py` (regression)
-3. **Analyze results**: Use notebooks in the `notebooks/` directory for comprehensive analysis
+# Use RFGAP imputation
+imputer = rfi.core.RFGAPImputer()
+imputed_data = imputer.fit_transform(data)
+```
 
-📁 **See [RESULTS_STRUCTURE.md](RESULTS_STRUCTURE.md) for detailed information about the new organized results directory structure.**
+### Command Line Interface
+
+```bash
+# Basic imputation
+rfimpute data.csv --method rfgap --output imputed_data.csv
+
+# Compare methods
+rfimpute data.csv --method mice --verbose
+```
+
+## 📦 Package Structure
+
+```
+rfimputation/
+├── core/                    # Core RFGAP algorithms
+│   ├── rfgap.py            # RFGAP algorithm implementation
+│   └── rfgapimpute.py      # High-level RFGAP interface
+├── methods/                 # Traditional imputation methods
+│   ├── mice.py             # Multiple Imputation by Chained Equations
+│   ├── missforest.py       # MissForest (Random Forest) imputation
+│   ├── knn.py              # K-Nearest Neighbors imputation
+│   ├── methods.py          # Statistical imputation methods
+│   └── emimpute.py         # Expectation-Maximization imputation
+├── utils/                   # Utility functions
+│   ├── missing.py          # Missing data generation (MCAR, MAR, MNAR)
+│   ├── metrics.py          # Evaluation metrics
+│   └── data.py             # Data processing utilities
+└── datasets/               # Dataset loading utilities
+
+experiments/                 # Experimental scripts and runners
+notebooks/                  # Analysis and tutorial notebooks  
+tests/                      # Comprehensive test suite
+docs/                       # Documentation
+examples/                   # Usage examples
+scripts/                    # CLI tools
+```
+
+## 🔬 Features
+
+- **🌟 RFGAP Algorithm**: Novel Random Forest-based imputation method
+- **📊 Traditional Methods**: MICE, MissForest, K-NN, and statistical imputation
+- **🎯 Missing Data Generation**: Tools for creating MCAR, MAR, and MNAR patterns  
+- **📈 Evaluation Metrics**: Comprehensive imputation quality assessment
+- **⚡ Research Framework**: Complete experimental setup for imputation research
+- **🖥️ CLI Interface**: Command-line tools for easy usage
+- **📚 Documentation**: Comprehensive guides and API documentation
+
+## 🛠️ Development
+
+### Setup Development Environment
+
+```bash
+# Clone repository
+git clone https://github.com/rhodes-byu/RF-Imputation.git
+cd RF-Imputation
+
+# Install in development mode
+pip install -e .[dev]
+
+# Install pre-commit hooks
+pre-commit install
+```
+
+### Running Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=rfimputation
+
+# Run specific test category
+pytest tests/test_core/
+```
+
+### Code Quality
+
+```bash
+# Format code
+black rfimputation/
+
+# Lint code  
+flake8 rfimputation/
+
+# Type checking
+mypy rfimputation/
+```
+
+## 📚 Documentation
+
+- **[Installation Guide](docs/installation.rst)** - Setup and requirements
+- **[Quick Start](docs/quickstart.rst)** - Get started quickly  
+- **[API Reference](docs/api/)** - Detailed API documentation
+- **[Examples](examples/)** - Usage examples and tutorials
+- **[Contributing](CONTRIBUTING.md)** - How to contribute
+
+## 🤝 Contributing
+
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details on:
+
+- Development setup
+- Code standards  
+- Testing guidelines
+- Pull request process
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 📖 Citation
+
+If you use this software in your research, please cite:
+
+```bibtex
+@software{rfimputation2025,
+  title={RF-Imputation: A Comprehensive Library for Missing Data Imputation},
+  author={Rhodes Research Group},
+  year={2025},
+  url={https://github.com/rhodes-byu/RF-Imputation}
+}
+```
+
+## 🆘 Support
+
+- **Issues**: [GitHub Issues](https://github.com/rhodes-byu/RF-Imputation/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/rhodes-byu/RF-Imputation/discussions)
+- **Documentation**: [Read the Docs](https://rf-imputation.readthedocs.io)
+
+---
+
+**Note**: This package is currently undergoing restructuring. Some features may be temporarily unavailable as we improve the codebase organization and add comprehensive testing.
+
 

@@ -1,3 +1,23 @@
+# RF-Imputation Package Dependencies
+# 
+# To install this package from GitHub, use one of these commands:
+# pip install git+https://github.com/rhodes-byu/RF-Imputation.git
+# pip install git+https://github.com/rhodes-byu/RF-Imputation.git@cleanup  # specific branch
+#
+# Or install locally in development mode:
+# pip install -e .
+#
+# Dependencies (automatically installed with the package):
+numpy>=1.21.0
+pandas>=1.3.0
+scikit-learn>=1.0.0
+scipy>=1.7.0
+openml>=0.12.0
+pot>=0.8.0
+joblib>=1.0.0
+missingpy>=0.2.0
+
+# Additional dependencies for development/experiments:
 argon2-cffi==23.1.0
 argon2-cffi-bindings==21.2.0
 asttokens==2.2.1
