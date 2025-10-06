@@ -29,9 +29,14 @@ np.random.seed(42)
 random_states = np.random.randint(1, 1000000, 10)
 pcts = [.10, .30, .50, .70]
 
-# Output directory
-output_dir = Path("post_prediction_results")
+# Output directory - organized by experiment type
+output_dir = Path("results/post_prediction/mixed")  # Mixed since it handles both classification and regression
 output_dir.mkdir(parents=True, exist_ok=True)
+
+# Error log directory
+error_log_file = "results/logs/post_pred_errors.txt"
+error_log_dir = Path(error_log_file).parent
+error_log_dir.mkdir(parents=True, exist_ok=True)
 
 
 # Main processing function
@@ -114,7 +119,7 @@ def process_dataset(idx, pct, random_state):
 
             except Exception as e:
                 error_message = f"Error processing {fname} with method {method_name} on {miss_type} data:\n"
-                with open("post_pred_errors.txt", "a") as error_file:
+                with open(error_log_file, "a") as error_file:
                     error_file.write(error_message)
                     traceback.print_exc(file=error_file)
                 print(error_message)

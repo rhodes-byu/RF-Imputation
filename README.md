@@ -42,12 +42,18 @@ This repository implements and evaluates various missing data imputation methods
 
 ### Data and Results
 - **`datasets/`** - Classification and regression datasets
-- **`results/`** - Experimental results and performance metrics
-- **`imputation_results/`** - Stored imputation results for classification
-- **`imputation_results_reg/`** - Stored imputation results for regression
-- **`test_results/`** - Direct evaluation results on test sets
-- **`train_results/`** - Direct evaluation results on training sets
-- **`perm_results/`** - Permutation importance analysis results
+- **`results/`** - **NEW ORGANIZED STRUCTURE** - All experimental results
+  - **`results/imputation/`** - Core imputation experiment results
+    - **`classification/`** - Classification imputation results (from runner.py)
+    - **`regression/`** - Regression imputation results (from runner_reg.py)
+  - **`results/post_prediction/`** - Post-prediction analysis results
+  - **`results/permutation_importance/`** - Feature importance analysis results
+  - **`results/logs/`** - Centralized error logs and execution logs
+- **Legacy directories** (to be archived):
+  - **`imputation_results/`** - Old classification results (→ results/imputation/classification/)
+  - **`imputation_results_reg/`** - Old regression results (→ results/imputation/regression/)
+  - **`perm_results/`** - Old permutation results (→ results/permutation_importance/)
+  - **`test_results/`**, **`train_results/`** - Legacy analysis results
 
 ## Key Functions
 
@@ -72,4 +78,6 @@ This repository implements and evaluates various missing data imputation methods
 1. **Install dependencies**: `pip install -r requirements.txt`
 2. **Run experiments**: Execute `runner.py` (classification) or `runner_reg.py` (regression)
 3. **Analyze results**: Use notebooks in the `notebooks/` directory for comprehensive analysis
+
+📁 **See [RESULTS_STRUCTURE.md](RESULTS_STRUCTURE.md) for detailed information about the new organized results directory structure.**
 

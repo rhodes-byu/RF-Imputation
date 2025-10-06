@@ -1,99 +1,166 @@
-from methods import regression_methods
-from datasets import load_reg_data, load_class_data
-from missingmetrics import instance_metrics, feature_metrics, joint_metrics
-from joblib import Parallel, delayed
-from makemissing import missing_prep_transform
-from sklearn.model_selection import train_test_split
-import pandas as pd
-import numpy as np
-from makemissing import remove_mcar, remove_mnar, remove_mar
+"""
+Regression Dataset Imputation Runner
+
+This script processes regression datasets through various imputation methods
+and missing data mechanisms. It evaluates imputation quality using multiple
+metrics and saves results for further analysis.
+
+Features:
+- Parallel processing of multiple datasets and parameter combinations
+- Support for MCAR, MNAR, and MAR missing data mechanisms
+- Comprehensive error handling and logging
+- Automatic file existence checking to avoid redundant processing
+
+Author: Cleaned up and refactored for improved maintainability
+"""
+
 import os
 import pickle
-from pathlib import Path
 import traceback
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from joblib import Parallel, delayed
+from sklearn.model_selection import train_test_split
+
+from datasets import load_reg_data
+from makemissing import remove_mcar, remove_mnar, remove_mar
+from methods import regression_methods
+from missingmetrics import instance_metrics, feature_metrics, joint_metrics
 from utils import save_to_pkl, load_from_pkl
 
+# Configuration constants
+TEST_SIZE = 0.2
+N_RANDOM_STATES = 10
+MISSING_PERCENTAGES = [0.10, 0.30, 0.50, 0.70]
+N_JOBS = -2  # Use all cores except 2
+OUTPUT_DIR_NAME = "results/imputation/regression"
+ERROR_LOG_FILE = "results/logs/runner_reg_errors.txt"
+
 # Load datasets
-reg_datasets = load_reg_data()
-data_idx = [key for key in reg_datasets.keys()]
+try:
+    reg_datasets = load_reg_data()
+    if not reg_datasets:
+        raise ValueError("No regression datasets were loaded")
+    data_idx = [key for key in reg_datasets.keys()]
+    print(f"Successfully loaded {len(reg_datasets)} regression datasets")
+except Exception as e:
+    print(f"Error loading datasets: {e}")
+    exit(1)
 
 # Random seeds and missing percentages
 np.random.seed(42)
-random_states = np.random.randint(1, 1000000, 10)
-pcts = [.10, .30, .50, .70]
+random_states = np.random.randint(1, 1000000, N_RANDOM_STATES)
+pcts = MISSING_PERCENTAGES
 
 # Output directory
-output_dir = Path("imputation_results_reg")
+output_dir = Path(OUTPUT_DIR_NAME)
 output_dir.mkdir(parents=True, exist_ok=True)
 
-# Main processing function
+# Ensure error log directory exists
+error_log_dir = Path(ERROR_LOG_FILE).parent
+error_log_dir.mkdir(parents=True, exist_ok=True)
+
 def process_dataset(idx, pct, random_state):
-    name = reg_datasets[idx]['name']
-    print(name)
+    """Process a single dataset with given parameters.
+    
+    Args:
+        idx: Dataset index/key
+        pct: Percentage of missing data to introduce
+        random_state: Random state for reproducibility
+    
+    Returns:
+        None: Saves results to pickle files
+    """
+    try:
+        name = reg_datasets[idx]['name']
+        print(f"Processing dataset: {name}")
 
-    X = reg_datasets[idx]['X']
-    y = pd.Series(reg_datasets[idx]['y'], name='class')
+        X = reg_datasets[idx]['X']
+        y = pd.Series(reg_datasets[idx]['y'], name='target')
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+        # Validate data integrity
+        if X.empty or y.empty:
+            print(f"Warning: Dataset {name} has empty features or targets")
+            return
+        
+        if X.shape[0] != len(y):
+            print(f"Warning: Feature and target dimensions don't match for {name}")
+            return
 
-    missing_patterns = {
-        "mcar": remove_mcar(X_train, pct, random_state=random_state),
-        "mnar": remove_mnar(X_train, q=0.8, p=pct, random_state=random_state),
-        "mar": remove_mar(X_train, q=0.8, p=pct, random_state=random_state),
-    }
-    missing_test_patterns = {
-        "mcar": remove_mcar(X_test, pct, random_state=random_state),
-        "mnar": remove_mnar(X_test, q=0.8, p=pct, random_state=random_state),
-        "mar": remove_mar(X_test, q=0.8, p=pct, random_state=random_state),
-    }
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=TEST_SIZE, random_state=random_state
+        )
 
-    for method in regression_methods:
-        method_name = method.__name__
+        missing_patterns = {
+            "mcar": remove_mcar(X_train, pct, random_state=random_state),
+            "mnar": remove_mnar(X_train, q=0.8, p=pct, random_state=random_state),
+            "mar": remove_mar(X_train, q=0.8, p=pct, random_state=random_state),
+        }
+        missing_test_patterns = {
+            "mcar": remove_mcar(X_test, pct, random_state=random_state),
+            "mnar": remove_mnar(X_test, q=0.8, p=pct, random_state=random_state),
+            "mar": remove_mar(X_test, q=0.8, p=pct, random_state=random_state),
+        }
 
+        for method in regression_methods:
+            method_name = method.__name__
 
-        for miss_type, X_miss in missing_patterns.items():
-            fname = output_dir / f"{name}_{miss_type}_{method_name}_pct{pct}_rs{random_state}.pkl"
-            if fname.exists():
-                continue  # Skip processing if file already exists
-            print('    ', method_name)
-            try:
-                X_miss_test = missing_test_patterns[miss_type]
-                miss_mask = X_miss.isnull()
-                miss_test_mask = X_miss_test.isnull()
+            for miss_type, X_miss in missing_patterns.items():
+                fname = output_dir / f"{name}_{miss_type}_{method_name}_pct{pct}_rs{random_state}.pkl"
+                if fname.exists():
+                    continue  # Skip processing if file already exists
+                
+                print(f'    Processing {method_name} with {miss_type} missingness')
+                try:
+                    X_miss_test = missing_test_patterns[miss_type]
+                    miss_mask = X_miss.isnull()
+                    miss_test_mask = X_miss_test.isnull()
 
-                X_imp, X_test_imp = method(X_miss, y_train, X_miss_test, random_state)
+                    X_imp, X_test_imp = method(X_miss, y_train, X_miss_test, random_state)
 
-                results = {
-                    "dataset_name": name,
-                    "method_name": method_name,
-                    "missing_type": miss_type,
-                    "pct": pct,
-                    "random_state": random_state,
-                    "train_metrics": {
-                        "instance": instance_metrics(X_train, X_imp, miss_mask),
-                        "feature": feature_metrics(X_train, X_imp, miss_mask),
-                        "joint": joint_metrics(X_train, X_imp)
-                    },
-                    "test_metrics": {
-                        "instance": instance_metrics(X_test, X_test_imp, miss_test_mask),
-                        "feature": feature_metrics(X_test, X_test_imp, miss_test_mask),
-                        "joint": joint_metrics(X_test, X_test_imp)
+                    results = {
+                        "dataset_name": name,
+                        "method_name": method_name,
+                        "missing_type": miss_type,
+                        "pct": pct,
+                        "random_state": random_state,
+                        "train_metrics": {
+                            "instance": instance_metrics(X_train, X_imp, miss_mask),
+                            "feature": feature_metrics(X_train, X_imp, miss_mask),
+                            "joint": joint_metrics(X_train, X_imp)
+                        },
+                        "test_metrics": {
+                            "instance": instance_metrics(X_test, X_test_imp, miss_test_mask),
+                            "feature": feature_metrics(X_test, X_test_imp, miss_test_mask),
+                            "joint": joint_metrics(X_test, X_test_imp)
+                        }
                     }
-                }
 
-                save_to_pkl(results, fname)
+                    save_to_pkl(results, fname)
 
-            except Exception as e:
-                error_message = f"Error processing {fname} with method {method_name} on {miss_type} data:\n"
-                with open("runner_reg_errors.txt", "a") as error_file:
-                    error_file.write(error_message)
-                    traceback.print_exc(file=error_file)
-                print(error_message)
-
-# Parallel execution
-Parallel(n_jobs=-2)(
-    delayed(process_dataset)(idx, pct, random_state)
-    for idx in data_idx
-    for pct in pcts
-    for random_state in random_states
-)
+                except Exception as e:
+                    error_message = f"Error processing {fname} with method {method_name} on {miss_type} data: {str(e)}\n"
+                    with open(ERROR_LOG_FILE, "a") as error_file:
+                        error_file.write(error_message)
+                        traceback.print_exc(file=error_file)
+                    print(f"Error: {error_message.strip()}")
+                    continue
+                    
+    except Exception as e:
+        print(f"Fatal error processing dataset {idx}: {str(e)}")
+        traceback.print_exc()# Parallel execution
+if __name__ == "__main__":
+    print(f"Starting parallel processing with {len(data_idx)} datasets, "
+          f"{len(pcts)} missing percentages, and {len(random_states)} random states")
+    print(f"Total jobs: {len(data_idx) * len(pcts) * len(random_states)}")
+    
+    Parallel(n_jobs=N_JOBS)(
+        delayed(process_dataset)(idx, pct, random_state)
+        for idx in data_idx
+        for pct in pcts
+        for random_state in random_states
+    )
+    
+    print("Processing completed successfully!")

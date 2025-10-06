@@ -36,11 +36,9 @@ regression_methods = [rfgap_mean_global,
                     rfgap_mean_global_no_check,
                     rfgap_median_global_no_check,
                     rfgap_knn_global_no_check,
-                        mice_unsupervised, missforest_unsupervised,
-                        knn_unsupervised, mean_impute_global,
-                        median_impute_global, kmeans_unsupervised]
-
-
+                    mice_unsupervised, missforest_unsupervised,
+                    knn_unsupervised, mean_impute_global,
+                    median_impute_global, kmeans_unsupervised]
 
 
 all_methods = supervised + unsupervised
