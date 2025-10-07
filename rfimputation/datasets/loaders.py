@@ -8,7 +8,60 @@ datasets from OpenML with specific filtering criteria.
 import openml
 import os
 import pandas as pd
+import pickle
+import hashlib
+from pathlib import Path
 from typing import Dict, Any, List, Union
+
+
+# Caching utilities
+def _get_cache_dir() -> Path:
+    """Get or create cache directory for processed datasets."""
+    cache_dir = Path.home() / '.cache' / 'rfimputation' / 'datasets'
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    return cache_dir
+
+
+def _get_cache_key(dataset_type: str, filters: Dict[str, Any]) -> str:
+    """Generate cache key based on dataset type and filtering criteria."""
+    filter_str = str(sorted(filters.items()))
+    return hashlib.md5(f"{dataset_type}_{filter_str}".encode()).hexdigest()
+
+
+def _load_cached_datasets(cache_key: str) -> Union[Dict[int, Dict[str, Any]], None]:
+    """Load cached processed datasets if they exist."""
+    cache_file = _get_cache_dir() / f"{cache_key}.pkl"
+    if cache_file.exists():
+        try:
+            with open(cache_file, 'rb') as f:
+                cached_data = pickle.load(f)
+                print(f"Loaded {len(cached_data)} datasets from cache: {cache_file.name}")
+                return cached_data
+        except Exception as e:
+            print(f"Error loading cache: {e}")
+            # If cache is corrupted, remove it
+            cache_file.unlink(missing_ok=True)
+    return None
+
+
+def _save_cached_datasets(cache_key: str, datasets: Dict[int, Dict[str, Any]]) -> None:
+    """Save processed datasets to cache."""
+    cache_file = _get_cache_dir() / f"{cache_key}.pkl"
+    try:
+        with open(cache_file, 'wb') as f:
+            pickle.dump(datasets, f)
+        print(f"Cached {len(datasets)} datasets to: {cache_file.name}")
+    except Exception as e:
+        print(f"Error saving cache: {e}")
+
+
+def clear_dataset_cache() -> None:
+    """Clear all cached datasets."""
+    cache_dir = _get_cache_dir()
+    cache_files = list(cache_dir.glob("*.pkl"))
+    for cache_file in cache_files:
+        cache_file.unlink()
+    print(f"Cleared {len(cache_files)} cached dataset files from: {cache_dir}")
 
 
 # Classification dataset indices from OpenML-CC18 suite
@@ -62,14 +115,17 @@ def _preprocess_features(X: Union[pd.DataFrame, Any]) -> pd.DataFrame:
     return X
 
 
-def load_regression_data() -> Dict[int, Dict[str, Any]]:
+def load_regression_data(use_cache: bool = True) -> Dict[int, Dict[str, Any]]:
     """
-    Load regression datasets from OpenML.
+    Load regression datasets from OpenML with caching support.
     
     Loads datasets from OpenML suite 353 with the following criteria:
     - No missing values
     - Less than 5000 instances
     - Less than 100 features
+    
+    Args:
+        use_cache: Whether to use cached datasets if available (default: True)
     
     Returns:
         Dict[int, Dict[str, Any]]: Dictionary mapping dataset IDs to dataset information.
@@ -81,6 +137,24 @@ def load_regression_data() -> Dict[int, Dict[str, Any]]:
             - 'X': Feature matrix (preprocessed)
             - 'y': Target values
     """
+    # Define filtering criteria for cache key
+    filters = {
+        'suite': 353,
+        'max_instances': 5000,
+        'max_features': 100,
+        'no_missing': True
+    }
+    
+    # Check cache first
+    if use_cache:
+        cache_key = _get_cache_key('regression', filters)
+        cached_data = _load_cached_datasets(cache_key)
+        if cached_data is not None:
+            return cached_data
+    
+    # If not cached, load and process datasets
+    print("Loading regression datasets from OpenML (this may take a while)...")
+    
     reg_indices = _get_regression_indices()
     datasets = {}
     
@@ -108,17 +182,25 @@ def load_regression_data() -> Dict[int, Dict[str, Any]]:
         except Exception as e:
             print(f"Error loading regression dataset {did}: {e}")
     
+    # Save to cache
+    if use_cache and datasets:
+        cache_key = _get_cache_key('regression', filters)
+        _save_cached_datasets(cache_key, datasets)
+    
     return datasets
 
 
-def load_classification_data() -> Dict[int, Dict[str, Any]]:
+def load_classification_data(use_cache: bool = True) -> Dict[int, Dict[str, Any]]:
     """
-    Load classification datasets from OpenML.
+    Load classification datasets from OpenML with caching support.
     
     Loads datasets from OpenML-CC18 suite with the following criteria:
     - No missing values
     - Less than 5000 instances
     - Less than 100 features
+    
+    Args:
+        use_cache: Whether to use cached datasets if available (default: True)
     
     Returns:
         Dict[int, Dict[str, Any]]: Dictionary mapping dataset IDs to dataset information.
@@ -130,6 +212,24 @@ def load_classification_data() -> Dict[int, Dict[str, Any]]:
             - 'X': Feature matrix (preprocessed)
             - 'y': Target labels
     """
+    # Define filtering criteria for cache key
+    filters = {
+        'suite': 'OpenML-CC18',
+        'max_instances': 5000,
+        'max_features': 100,
+        'no_missing': True
+    }
+    
+    # Check cache first
+    if use_cache:
+        cache_key = _get_cache_key('classification', filters)
+        cached_data = _load_cached_datasets(cache_key)
+        if cached_data is not None:
+            return cached_data
+    
+    # If not cached, load and process datasets
+    print("Loading classification datasets from OpenML (this may take a while)...")
+    
     class_indices = _get_classification_indices()
     datasets = {}
     
@@ -155,25 +255,36 @@ def load_classification_data() -> Dict[int, Dict[str, Any]]:
         except Exception as e:
             print(f"Error loading classification dataset {did}: {e}")
     
+    # Save to cache
+    if use_cache and datasets:
+        cache_key = _get_cache_key('classification', filters)
+        _save_cached_datasets(cache_key, datasets)
+    
     return datasets
 
 
 # Legacy function names for backward compatibility
-def load_reg_data() -> Dict[int, Dict[str, Any]]:
+def load_reg_data(use_cache: bool = True) -> Dict[int, Dict[str, Any]]:
     """
     Legacy function name for load_regression_data().
     
-    Returns:
-        Dict[int, Dict[str, Any]]: Dictionary mapping dataset IDs to dataset information.
-    """
-    return load_regression_data()
-
-
-def load_class_data() -> Dict[int, Dict[str, Any]]:
-    """
-    Legacy function name for load_classification_data().
+    Args:
+        use_cache: Whether to use cached datasets if available (default: True)
     
     Returns:
         Dict[int, Dict[str, Any]]: Dictionary mapping dataset IDs to dataset information.
     """
-    return load_classification_data()
+    return load_regression_data(use_cache=use_cache)
+
+
+def load_class_data(use_cache: bool = True) -> Dict[int, Dict[str, Any]]:
+    """
+    Legacy function name for load_classification_data().
+    
+    Args:
+        use_cache: Whether to use cached datasets if available (default: True)
+    
+    Returns:
+        Dict[int, Dict[str, Any]]: Dictionary mapping dataset IDs to dataset information.
+    """
+    return load_classification_data(use_cache=use_cache)
