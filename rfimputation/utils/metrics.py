@@ -1,6 +1,8 @@
 from sklearn.metrics import (
     accuracy_score, f1_score, recall_score,
-    r2_score, mean_squared_error, mean_absolute_error, mean_absolute_percentage_error
+    r2_score, mean_squared_error, mean_absolute_error, 
+    mean_absolute_percentage_error,
+    root_mean_squared_error
 )
 from sklearn.metrics.cluster import mutual_info_score
 
@@ -82,7 +84,7 @@ def instance_metrics(x, imputed, missing=None):
         # Store individual metrics for numeric features
         feature_scores['numeric'][feature] = {
             'R2': r2_score(true_values, imputed_values),
-            'RMSE': mean_squared_error(true_values, imputed_values, squared=False),
+            'RMSE': root_mean_squared_error(true_values, imputed_values),
             'MAE': mean_absolute_error(true_values, imputed_values),
             'MAPE': mean_absolute_percentage_error(true_values, imputed_values),
             'Pearson': pearson_corr,
@@ -398,7 +400,7 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
         elif numeric_metric.lower() == 'r2':
             numeric_metrics[feature] = r2_score(true_values, imputed_values)
         elif numeric_metric.lower() == 'rmse':
-            numeric_metrics[feature] = mean_squared_error(true_values, imputed_values, squared=False)
+            numeric_metrics[feature] = root_mean_squared_error(true_values, imputed_values)
 
     # Compute metrics for categorical features
     for feature in other_features:
