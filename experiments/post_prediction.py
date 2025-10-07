@@ -1,6 +1,6 @@
 from methods import all_methods
 from rfimputation.datasets import load_reg_data, load_class_data
-from missingmetrics import instance_metrics, feature_metrics, joint_metrics
+from rfimputation.utils.metrics import instance_metrics, feature_metrics, joint_metrics
 from joblib import Parallel, delayed
 from makemissing import missing_prep_transform
 from sklearn.model_selection import train_test_split
