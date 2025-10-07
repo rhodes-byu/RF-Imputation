@@ -31,3 +31,13 @@ __all__ = [
 
 
 from .core.rfgapimpute import rfgap_impute
+
+# Re-export core RFGAP class so users can access it from the top-level package
+try:
+    from .core.rfgap import RFGAP
+except Exception:
+    # Import errors should not break package import; RFGAP will be available when core is importable
+    RFGAP = None
+
+# Add the exported symbols to __all__ so `from rfimputation import *` includes them
+__all__.extend(["rfgap_impute", "RFGAP"])
