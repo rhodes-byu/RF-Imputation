@@ -13,7 +13,7 @@ Features:
 
 Author: Cleaned up and refactored for improved maintainability
 """
-
+print('Starting imports...')
 import os
 import pickle
 import traceback
@@ -30,6 +30,7 @@ from rfimputation.methods import all_methods
 from rfimputation.utils.metrics import instance_metrics, feature_metrics, joint_metrics
 from rfimputation.utils.data import save_to_pkl, load_from_pkl
 
+print('Setting defaults...')
 # Configuration constants
 TEST_SIZE = 0.2
 N_RANDOM_STATES = 10
@@ -38,6 +39,7 @@ N_JOBS = -2  # Use all cores except 2
 OUTPUT_DIR_NAME = "results/imputation/classification"
 ERROR_LOG_FILE = "results/logs/runner_class_errors.txt"
 
+print('Loading datasets...')
 # Load datasets
 try:
     class_datasets = load_class_data()
@@ -153,6 +155,7 @@ def process_dataset(idx, pct, random_state):
         print(f"Fatal error processing dataset {idx}: {str(e)}")
         traceback.print_exc()
 
+print('Beginning main execuation...')
 # Parallel execution
 if __name__ == "__main__":
     print(f"Starting parallel processing with {len(data_idx)} datasets, "
