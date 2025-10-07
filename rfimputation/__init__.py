@@ -13,14 +13,15 @@ Modules:
 """
 
 __version__ = "0.1.0"
-__author__ = "Rhodes Research Group"
-__email__ = "contact@example.com"
+__author__ = "Jake S Rhodes"
+__email__ = "rhodes@stat.byu.edu"
 
 # For now, keep imports simple during restructuring
 # Individual modules can be imported as needed:
-# from rfimputation.core import rfgap
-# from rfimputation.utils import missing, metrics
-# from rfimputation.methods import mice
+from rfimputation.core.rfgap import RFGAP
+from rfimputation.utils import missing, metrics
+from rfimputation.methods import mice
+from rfimputation.core.rfgapimpute import rfgap_impute
 
 __all__ = [
     "__version__",
