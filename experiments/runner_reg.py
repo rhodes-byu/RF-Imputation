@@ -25,10 +25,10 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import train_test_split
 
 from rfimputation.datasets import load_reg_data
-from makemissing import remove_mcar, remove_mnar, remove_mar
-from methods import regression_methods
-from missingmetrics import instance_metrics, feature_metrics, joint_metrics
-from utils import save_to_pkl, load_from_pkl
+from rfimputation.utils.missing import remove_mcar, remove_mnar, remove_mar
+from rfimputation.methods import regression_methods
+from rfimputation.utils.metrics import instance_metrics, feature_metrics, joint_metrics
+from rfimputation.utils.data import save_to_pkl, load_from_pkl
 
 # Configuration constants
 TEST_SIZE = 0.2
