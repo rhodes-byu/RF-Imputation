@@ -10,10 +10,25 @@ A comprehensive Python library for missing data imputation research, featuring t
 
 ### Installation
 
-#### Install from GitHub
+#### Install from Anonymous Repository
 
-#### NOTE: This installation from the anonymous repository will fail.  Please clone and install from the requirements.txt. This will be updated upon paper acceptance.
+**Note**: The anonymous repository URL may have limitations for direct pip installation. We recommend using the local installation method below.
 
+**Method 1: Local Installation (Recommended)**
+```bash
+# Download and extract the repository
+# Visit: https://anonymous.4open.science/r/RF-Imputation-B06D
+# Download as ZIP or clone if git access is available
+
+# Navigate to the extracted directory
+cd RF-Imputation
+
+# Install dependencies and package
+pip install -r requirements.txt
+pip install -e .
+```
+
+**Method 2: Direct Git Installation (if git access works)**
 ```bash
 # Install the latest version
 pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
@@ -31,13 +46,19 @@ pip install -e git+https://anonymous.4open.science/r/RF-Imputation-B06D.git#egg=
 pip install rfimputation
 ```
 
-#### Local Development Installation
+#### Troubleshooting Installation
 
-```bash
-git clone https://anonymous.4open.science/r/RF-Imputation-B06D.git
-cd RF-Imputation
-pip install -e .
-```
+If you encounter issues with the anonymous repository:
+
+1. **Download manually**: Visit the repository URL and download as ZIP
+2. **Check dependencies**: Ensure you have Python 3.10+ and required packages
+3. **Virtual environment**: Consider using a fresh virtual environment:
+   ```bash
+   python -m venv rfimputation_env
+   source rfimputation_env/bin/activate  # On Windows: rfimputation_env\Scripts\activate
+   pip install -r requirements.txt
+   pip install -e .
+   ```
 
 ### Basic Usage
 
