@@ -11,7 +11,7 @@ Features:
 - Comprehensive error handling and logging
 - Automatic file existence checking to avoid redundant processing
 
-Author: Cleaned up and refactored for improved maintainability
+Author: Anonymous - Cleaned up and refactored for improved maintainability
 """
 
 import os

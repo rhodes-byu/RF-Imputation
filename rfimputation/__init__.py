@@ -13,8 +13,8 @@ Modules:
 """
 
 __version__ = "0.1.0"
-__author__ = "Jake S Rhodes"
-__email__ = "rhodes@stat.byu.edu"
+__author__ = "Anonymous"
+__email__ = "anonymous@example.com"
 
 # For now, keep imports simple during restructuring
 # Individual modules can be imported as needed:

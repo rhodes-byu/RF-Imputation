@@ -1,8 +1,8 @@
 # RF-Imputation Package Dependencies
 # 
-# To install this package from GitHub, use one of these commands:
-# pip install git+https://github.com/rhodes-byu/RF-Imputation.git
-# pip install git+https://github.com/rhodes-byu/RF-Imputation.git@cleanup  # specific branch
+# To install this package:
+# pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
+# pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git@cleanup  # specific branch
 #
 # Or install locally in development mode:
 # pip install -e .

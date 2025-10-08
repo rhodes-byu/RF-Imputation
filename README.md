@@ -1,6 +1,6 @@
 # RF-Imputation
 
-[![CI](https://github.com/rhodes-byu/RF-Imputation/workflows/CI/badge.svg)](https://github.com/rhodes-byu/RF-Imputation/actions)
+[![CI](https://anonymous.4open.science/r/RF-Imputation-B06D/workflows/CI/badge.svg)](https://anonymous.4open.science/r/RF-Imputation-B06D/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 
@@ -14,13 +14,13 @@ A comprehensive Python library for missing data imputation research, featuring t
 
 ```bash
 # Install the latest version
-pip install git+https://github.com/rhodes-byu/RF-Imputation.git
+pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
 
 # Install from a specific branch
-pip install git+https://github.com/rhodes-byu/RF-Imputation.git@cleanup
+pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git@cleanup
 
 # Install in development mode
-pip install -e git+https://github.com/rhodes-byu/RF-Imputation.git#egg=rfimputation
+pip install -e git+https://anonymous.4open.science/r/RF-Imputation-B06D.git#egg=rfimputation
 ```
 
 #### Install from PyPI (when available)
@@ -32,7 +32,7 @@ pip install rfimputation
 #### Local Development Installation
 
 ```bash
-git clone https://github.com/rhodes-byu/RF-Imputation.git
+git clone https://anonymous.4open.science/r/RF-Imputation-B06D.git
 cd RF-Imputation
 pip install -e .
 ```
@@ -109,7 +109,7 @@ scripts/                    # CLI tools
 
 ```bash
 # Clone repository
-git clone https://github.com/rhodes-byu/RF-Imputation.git
+git clone https://anonymous.4open.science/r/RF-Imputation-B06D.git
 cd RF-Imputation
 
 # Install in development mode
@@ -173,16 +173,16 @@ If you use this software in your research, please cite:
 ```bibtex
 @software{rfimputation2025,
   title={RF-Imputation: A Comprehensive Library for Missing Data Imputation},
-  author={Rhodes Research Group},
+  author={Anonymous Research Group},
   year={2025},
-  url={https://github.com/rhodes-byu/RF-Imputation}
+  url={https://anonymous.4open.science/r/RF-Imputation-B06D}
 }
 ```
 
 ## 🆘 Support
 
-- **Issues**: [GitHub Issues](https://github.com/rhodes-byu/RF-Imputation/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/rhodes-byu/RF-Imputation/discussions)
+- **Issues**: [GitHub Issues](https://anonymous.4open.science/r/RF-Imputation-B06D/issues)
+- **Discussions**: [GitHub Discussions](https://anonymous.4open.science/r/RF-Imputation-B06D/discussions)
 - **Documentation**: [Read the Docs](https://rf-imputation.readthedocs.io)
 
 ---
