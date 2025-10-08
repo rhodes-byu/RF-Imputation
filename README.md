@@ -12,6 +12,8 @@ A comprehensive Python library for missing data imputation research, featuring t
 
 #### Install from GitHub
 
+#### NOTE: This installation from the anonymous repository will fail.  Please clone and install from the requirements.txt. This will be updated upon paper acceptance.
+
 ```bash
 # Install the latest version
 pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
