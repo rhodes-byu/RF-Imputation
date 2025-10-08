@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "rfimputation"
 version = "0.1.0"
 description = "A comprehensive library for missing data imputation using Random Forest and other methods"
-authors = [{name = "Rhodes Research Group", email = "contact@example.com"}]
+authors = [{name = "Jake S Rhodes", email = "rhodes@stat.byu.edu"}]
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.10"
