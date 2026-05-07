@@ -160,7 +160,7 @@ cython_debug/
 #.idea/
 
 
-results
+*results*
 results_regression
 results_test
 results_test_regression
@@ -169,3 +169,6 @@ imputation_results
 imputation_results_reg
 post_prediction_results
 perm_results
+archive
+docs
+TODO.txt

@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from sklearn.model_selection import train_test_split
 
 #----------------------------------------------------------------------------#
 #<><><><><><><><><><><><><> Missing Data Transform <><><><><><><><><><><><><>#
@@ -299,3 +300,40 @@ def remove_mar(X, q, p, targets=None, conditionals=None, correlation_threshold=0
             continue
 
     return X
+
+
+#----------------------------------------------------------------------------------#
+#<><><><><><><><><><><><><><><> Get Missing Dataframe <><><><><><><><><><><><><><><#
+#----------------------------------------------------------------------------------#
+
+
+def train_test(df, random_state=42):
+    """
+    Only currently set to work if the df has labels in the first column.
+    """
+
+    label_column = df.columns[0]
+
+    y = df.pop(label_column)
+
+    x_train, x_test, y_train, y_test = train_test_split(df, y, test_size=0.2, random_state=random_state)
+
+    return x_train, x_test, y_train, y_test
+
+
+
+def get_missing_df(df, pct=0.10, random_state=42):
+
+    preprocessed_data = missing_prep_transform(df, continuous_transform='standardize', categorical_transform='encode')
+
+    if preprocessed_data.empty:
+        print("Preprocessed data is empty.")
+        return preprocessed_data, None, None, None, None
+
+    x_train, x_test, y_train, y_test = train_test(preprocessed_data, random_state=random_state)
+
+    df_missing = remove_mcar(x_train, pct=pct, random_state=random_state)
+
+    x_test_missing = remove_mcar(x_test, pct=pct, random_state=random_state)
+
+    return df_missing, x_train, x_test, x_test_missing, y_train, y_test

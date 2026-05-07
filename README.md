@@ -1,58 +1,194 @@
 # RF-Imputation
 
-datasets - folder containing two subfolders, one with datasets used for classification tasks and one with datasets used for regression tasks
+[![CI](https://anonymous.4open.science/r/RF-Imputation-B06D/workflows/CI/badge.svg)](https://anonymous.4open.science/r/RF-Imputation-B06D/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 
-test_results - folder with all of the results tables from the direct evaluation of imputation on the test sets of the classification datasets
+A comprehensive Python library for missing data imputation research, featuring the novel **RFGAP** (Random Forest with Gap-filling) algorithm alongside traditional imputation methods.
 
-test_results_reg - folder with all of the results tables from the direct evaluation of imputation on the test sets of the regression datasets
+## 🚀 Quick Start
 
-train_results - folder with all of the results tables from the direct evaluation of imputation on the train sets of the classification datasets
+### Installation
 
-train_results_reg - folder with all of the results tables from the direct evaluation of imputation on the train sets of the regression datasets
+#### Install from GitHub
 
-class_permutation_plots.pdf - plots for each classification dataset that show the avg error values of a subset of important and unimportant variables (where importance is determined by the permutation_importance function from sklearn)
+#### NOTE: This installation from the anonymous repository will fail.  Please clone and install from the requirements.txt. This will be updated upon paper acceptance.
 
-emimpute.py - script to perform imputation using the EM algorithm
+```bash
+# Install the latest version
+pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
 
-evaluation_class.ipynb - notebook to create direct evaluation tables for classification data
+# Install from a specific branch
+pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git@cleanup
 
-evaluation_class.py - script to obtain direct evaluation metrics for classification data
+# Install in development mode
+pip install -e git+https://anonymous.4open.science/r/RF-Imputation-B06D.git#egg=rfimputation
+```
 
-evaluation_reg.ipynb - notebook to create direct evaluation tables for regression data
+#### Install from PyPI (when available)
 
-evaluation_reg.py - script to obtain direct evaluation metrics for regression data
+```bash
+pip install rfimputation
+```
 
-kmeansimpute.py - script to perform imputation using the K-Means method
+#### Local Development Installation
 
-makemissing.py - script that preprocesses the data by performing transformations and introducing missing values under some mechanism of missingness
+```bash
+git clone https://anonymous.4open.science/r/RF-Imputation-B06D.git
+cd RF-Imputation
+pip install -e .
+```
 
-methods.py - script to perform imputation using the median, missforest, mice, or knn methods
+### Basic Usage
 
-missingmetrics.py - script that defines functions for obtaining instance-, feature-, and joint-level metrics
+```python
+import rfimputation as rfi
+import pandas as pd
+import numpy as np
 
-perm_importance_analysis.ipynb - notebook to analyze the differences in imputation performance across imputation methods based on variable importance
+# Create sample data with missing values
+data = pd.DataFrame({
+    'A': [1, 2, np.nan, 4, 5],
+    'B': [5, np.nan, 3, 2, 1], 
+    'C': [1, 2, 3, np.nan, 5]
+})
 
-perm_importance_class.py - script to obtain feature importance metrics for classification data
+# Use RFGAP imputation
+imputer = rfi.core.RFGAPImputer()
+imputed_data = imputer.fit_transform(data)
+```
 
-perm_importance_reg.py - script to obtain feature importance metrics for regression data
+### Command Line Interface
 
-prediction_class.py - script to obtain predictive performance metrics for classification data
+```bash
+# Basic imputation
+rfimpute data.csv --method rfgap --output imputed_data.csv
 
-prediction_reg.py - script to obtain predictive performance metrics for regression data
+# Compare methods
+rfimpute data.csv --method mice --verbose
+```
 
-predictive_performance_analysis.ipynb - notebook to create predictive performance tables for classification and regression data
+## 📦 Package Structure
 
-predictive_performance_metrics_class.csv - csv file of prediction metrics for classification data
+```
+rfimputation/
+├── core/                    # Core RFGAP algorithms
+│   ├── rfgap.py            # RFGAP algorithm implementation
+│   └── rfgapimpute.py      # High-level RFGAP interface
+├── methods/                 # Traditional imputation methods
+│   ├── mice.py             # Multiple Imputation by Chained Equations
+│   ├── missforest.py       # MissForest (Random Forest) imputation
+│   ├── knn.py              # K-Nearest Neighbors imputation
+│   ├── methods.py          # Statistical imputation methods
+│   └── emimpute.py         # Expectation-Maximization imputation
+├── utils/                   # Utility functions
+│   ├── missing.py          # Missing data generation (MCAR, MAR, MNAR)
+│   ├── metrics.py          # Evaluation metrics
+│   └── data.py             # Data processing utilities
+└── datasets/               # Dataset loading utilities
 
-predictive_performance_metrics_reg.csv - csv file of prediction metrics for regression data
+experiments/                 # Experimental scripts and runners
+notebooks/                  # Analysis and tutorial notebooks  
+tests/                      # Comprehensive test suite
+docs/                       # Documentation
+examples/                   # Usage examples
+scripts/                    # CLI tools
+```
 
-preprocessing.py - script that preprocesses the data by performing transformations, doing a train-test split, and introducing missing values under some mechanism of missingness
+## 🔬 Features
 
-requirements.txt - file with a list of library dependencies
+- **🌟 RFGAP Algorithm**: Novel Random Forest-based imputation method
+- **📊 Traditional Methods**: MICE, MissForest, K-NN, and statistical imputation
+- **🎯 Missing Data Generation**: Tools for creating MCAR, MAR, and MNAR patterns  
+- **📈 Evaluation Metrics**: Comprehensive imputation quality assessment
+- **⚡ Research Framework**: Complete experimental setup for imputation research
+- **🖥️ CLI Interface**: Command-line tools for easy usage
+- **📚 Documentation**: Comprehensive guides and API documentation
 
-rfgap.py - script that defines the RFGAP and RFGAPImputer classes
+## 🛠️ Development
 
-rfgap_impute_example.ipynb - notebook with an example of how to perform RFGAP imputation
+### Setup Development Environment
 
-rfgapimpute.py - script to perform imputation using the RFGAP method
+```bash
+# Clone repository
+git clone https://anonymous.4open.science/r/RF-Imputation-B06D.git
+cd RF-Imputation
+
+# Install in development mode
+pip install -e .[dev]
+
+# Install pre-commit hooks
+pre-commit install
+```
+
+### Running Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=rfimputation
+
+# Run specific test category
+pytest tests/test_core/
+```
+
+### Code Quality
+
+```bash
+# Format code
+black rfimputation/
+
+# Lint code  
+flake8 rfimputation/
+
+# Type checking
+mypy rfimputation/
+```
+
+## 📚 Documentation
+
+- **[Installation Guide](docs/installation.rst)** - Setup and requirements
+- **[Quick Start](docs/quickstart.rst)** - Get started quickly  
+- **[API Reference](docs/api/)** - Detailed API documentation
+- **[Examples](examples/)** - Usage examples and tutorials
+- **[Contributing](CONTRIBUTING.md)** - How to contribute
+
+## 🤝 Contributing
+
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details on:
+
+- Development setup
+- Code standards  
+- Testing guidelines
+- Pull request process
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 📖 Citation
+
+If you use this software in your research, please cite:
+
+```bibtex
+@software{rfimputation2025,
+  title={RF-Imputation: A Comprehensive Library for Missing Data Imputation},
+  author={Anonymous Research Group},
+  year={2025},
+  url={https://anonymous.4open.science/r/RF-Imputation-B06D}
+}
+```
+
+## 🆘 Support
+
+- **Issues**: [GitHub Issues](https://anonymous.4open.science/r/RF-Imputation-B06D/issues)
+- **Discussions**: [GitHub Discussions](https://anonymous.4open.science/r/RF-Imputation-B06D/discussions)
+- **Documentation**: [Read the Docs](https://rf-imputation.readthedocs.io)
+
+---
+
+**Note**: This package is currently undergoing restructuring. Some features may be temporarily unavailable as we improve the codebase organization and add comprehensive testing.
+
 
