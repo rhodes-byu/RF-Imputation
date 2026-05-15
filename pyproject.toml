@@ -59,9 +59,6 @@ Repository = "https://anonymous.4open.science/r/RF-Imputation-B06D"
 Documentation = "https://rf-imputation.readthedocs.io"
 "Bug Tracker" = "https://anonymous.4open.science/r/RF-Imputation-B06D/issues"
 
-[project.scripts]
-rfimpute = "rfimputation.scripts.cli:main"
-
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["rfimputation*"]

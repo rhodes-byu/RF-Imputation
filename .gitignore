@@ -159,8 +159,21 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-
-*results*
+.cache/
+compiled_results/
+compiled_results_partial/
+results/
+results/imputation/
+results/post_prediction/
+results/permutation_importance/
+results/internal_checks/
+results/missingness_aware_baselines/
+results/downstream_multi_model/
+results/downstream_multi_model_*/
+results/logs/
+run_logs/
+missing_metrics_error_log.txt
+missing_metrics_error_log*.txt
 results_regression
 results_test
 results_test_regression

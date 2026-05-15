@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from sklearn.impute import KNNImputer
 
+from ._target import append_target_feature
+
 
 
 def run_knn(x, y = None, k = 5):
@@ -60,10 +62,10 @@ def knn_y_feat(x, y = None, x_test = None, random_state = None, k = 5):
     if random_state is not None:
         np.random.seed(random_state)
 
-    x = pd.concat([x, y], axis = 1)
+    x, target_name = append_target_feature(x, y)
 
     if x_test is not None:
-        return run_knn(x = x, k = k).drop(columns = y.name), run_knn(x = x_test, k = k)
+        return run_knn(x = x, k = k).drop(columns = target_name), run_knn(x = x_test, k = k)
 
     else:
-        return run_knn(x = x, y = y, k = k)
+        return run_knn(x = x, k = k).drop(columns = target_name)

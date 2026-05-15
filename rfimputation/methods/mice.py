@@ -3,6 +3,8 @@ import pandas as pd
 from sklearn.experimental import enable_iterative_imputer
 from sklearn.impute import IterativeImputer
 
+from ._target import append_target_feature
+
 
 def run_mice(x, y=None):
 
@@ -56,10 +58,10 @@ def mice_y_feat(x, y = None, x_test = None, random_state = None):
     if random_state is not None:
         np.random.seed(random_state)
 
-    x = pd.concat([x, y], axis = 1)
+    x, target_name = append_target_feature(x, y)
 
     if x_test is not None:
-        return run_mice(x).drop(columns = y.name), run_mice(x_test)
+        return run_mice(x).drop(columns = target_name), run_mice(x_test)
     else:
-        return run_mice(x).drop(columns = y.name)
+        return run_mice(x).drop(columns = target_name)
         

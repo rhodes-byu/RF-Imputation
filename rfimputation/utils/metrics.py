@@ -2,8 +2,12 @@ from sklearn.metrics import (
     accuracy_score, f1_score, recall_score,
     r2_score, mean_squared_error, mean_absolute_error, 
     mean_absolute_percentage_error,
-    root_mean_squared_error
 )
+try:
+    from sklearn.metrics import root_mean_squared_error
+except ImportError:
+    def root_mean_squared_error(y_true, y_pred):
+        return mean_squared_error(y_true, y_pred, squared=False)
 from sklearn.metrics.cluster import mutual_info_score
 
 
@@ -11,6 +15,42 @@ from scipy.stats import entropy, wasserstein_distance, spearmanr, gaussian_kde
 import numpy as np
 import pandas as pd
 from ot import sliced_wasserstein_distance
+
+
+MISSING_CATEGORY_LABEL = "__missing__"
+
+
+def _safe_mean(values):
+    values = list(values)
+    if not values:
+        return np.nan
+    return float(np.mean(values))
+
+
+def _safe_nanmean(values):
+    arr = np.asarray(list(values), dtype=float)
+    if arr.size == 0 or np.isnan(arr).all():
+        return np.nan
+    return float(np.nanmean(arr))
+
+
+def _categorical_metric_arrays(y_true, y_pred):
+    """Normalize categorical arrays so sklearn does not infer mixed target types."""
+    true = pd.Series(y_true).reset_index(drop=True)
+    pred = pd.Series(y_pred).reset_index(drop=True)
+    true = true.astype(object).where(~true.isna(), MISSING_CATEGORY_LABEL).astype(str)
+    pred = pred.astype(object).where(~pred.isna(), MISSING_CATEGORY_LABEL).astype(str)
+    return true.to_numpy(), pred.to_numpy()
+
+
+def _log_metric_error(feature, exc, true_values, imputed_values):
+    """Write compact metric diagnostics without dumping full columns to disk."""
+    with open("missing_metrics_error_log.txt", "a") as error_file:
+        error_file.write(f"Error processing feature: {feature}\n")
+        error_file.write(f"Error message: {str(exc)}\n")
+        error_file.write(f"n_true={len(true_values)}, n_imputed={len(imputed_values)}\n")
+        error_file.write(f"true_missing={pd.Series(true_values).isna().sum()}, ")
+        error_file.write(f"imputed_missing={pd.Series(imputed_values).isna().sum()}\n\n")
 
 
 #----------------------------------------------------------------------------#
@@ -102,38 +142,39 @@ def instance_metrics(x, imputed, missing=None):
 
         # TODO: Check check
         try:
+            true_metric, imputed_metric = _categorical_metric_arrays(true_values, imputed_values)
             # Store individual metrics for categorical features
             feature_scores['categorical'][feature] = {
-            'Accuracy': accuracy_score(true_values, imputed_values),
-            'F1': safe_f1_score(true_values, imputed_values, average='weighted'),
-            'Sensitivity': recall_score(true_values, imputed_values, average='weighted'),
-            'Mutual Info': mutual_info_score(true_values, imputed_values),
+            'Accuracy': accuracy_score(true_metric, imputed_metric),
+            'F1': safe_f1_score(true_metric, imputed_metric, average='weighted'),
+            'Sensitivity': recall_score(true_metric, imputed_metric, average='weighted', zero_division=0),
+            'Mutual Info': mutual_info_score(true_metric, imputed_metric),
             }
         except Exception as e:
-            # Save error details to an external file
-            with open("missing_metrics_error_log.txt", "a") as error_file:
-                error_file.write(f"Error processing feature: {feature}\n")
-                error_file.write(f"Error message: {str(e)}\n")
-                error_file.write(f"True values: {true_values.tolist()}\n")
-                error_file.write(f"Imputed values: {imputed_values.tolist()}\n")
-                error_file.write("\n")
+            feature_scores['categorical'][feature] = {
+                'Accuracy': np.nan,
+                'F1': np.nan,
+                'Sensitivity': np.nan,
+                'Mutual Info': np.nan,
+            }
+            _log_metric_error(feature, e, true_values, imputed_values)
 
     # Calculate global metrics for numeric features
     global_scores['numeric'] = {
-        'Average R2': np.mean([scores['R2'] for scores in feature_scores['numeric'].values()]),
-        'Average RMSE': np.mean([scores['RMSE'] for scores in feature_scores['numeric'].values()]),
-        'Average MAE': np.mean([scores['MAE'] for scores in feature_scores['numeric'].values()]),
-        'Average MAPE': np.mean([scores['MAPE'] for scores in feature_scores['numeric'].values()]),
-        'Average Pearson': np.nanmean([scores['Pearson'] for scores in feature_scores['numeric'].values()]),
-        'Average Spearman': np.nanmean([scores['Spearman'] for scores in feature_scores['numeric'].values()]),
+        'Average R2': _safe_mean([scores['R2'] for scores in feature_scores['numeric'].values()]),
+        'Average RMSE': _safe_mean([scores['RMSE'] for scores in feature_scores['numeric'].values()]),
+        'Average MAE': _safe_mean([scores['MAE'] for scores in feature_scores['numeric'].values()]),
+        'Average MAPE': _safe_mean([scores['MAPE'] for scores in feature_scores['numeric'].values()]),
+        'Average Pearson': _safe_nanmean([scores['Pearson'] for scores in feature_scores['numeric'].values()]),
+        'Average Spearman': _safe_nanmean([scores['Spearman'] for scores in feature_scores['numeric'].values()]),
     }
 
     # Calculate global metrics for categorical features
     global_scores['categorical'] = {
-        'Average Accuracy': np.mean([scores['Accuracy'] for scores in feature_scores['categorical'].values()]),
-        'Average F1': np.mean([scores['F1'] for scores in feature_scores['categorical'].values()]),
-        'Average Sensitivity': np.mean([scores['Sensitivity'] for scores in feature_scores['categorical'].values()]),
-        'Average Mutual Info': np.mean([scores['Mutual Info'] for scores in feature_scores['categorical'].values()]),
+        'Average Accuracy': _safe_nanmean([scores['Accuracy'] for scores in feature_scores['categorical'].values()]),
+        'Average F1': _safe_nanmean([scores['F1'] for scores in feature_scores['categorical'].values()]),
+        'Average Sensitivity': _safe_nanmean([scores['Sensitivity'] for scores in feature_scores['categorical'].values()]),
+        'Average Mutual Info': _safe_nanmean([scores['Mutual Info'] for scores in feature_scores['categorical'].values()]),
     }
 
     return {'feature_scores': feature_scores, 'global_scores': global_scores}
@@ -411,6 +452,8 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
             # Skip features with no missing values
             continue
 
+        true_values, imputed_values = _categorical_metric_arrays(true_values, imputed_values)
+
         if categorical_metric.lower() == 'accuracy':
             categorical_metrics[feature] = accuracy_score(true_values, imputed_values)
         elif categorical_metric.lower() == 'f1':
@@ -426,6 +469,5 @@ def missing_metrics(x, imputed, missing, numeric_metric='mse', categorical_metri
 
 
 def safe_f1_score(y_true, y_pred, average = 'weighted'):
-    y_true = np.asarray(y_true).astype(int).flatten()
-    y_pred = np.asarray(y_pred).astype(int).flatten()
-    return f1_score(y_true, y_pred, average = average)
+    y_true, y_pred = _categorical_metric_arrays(y_true, y_pred)
+    return f1_score(y_true, y_pred, average = average, zero_division=0)

@@ -1,17 +1,27 @@
+"""Small data and serialization helpers used across experiments and scripts."""
+
+from __future__ import annotations
+
 import pickle
-import os
-import numpy as np
+from pathlib import Path
+from typing import Any
 
-# Save/load helpers
-def save_to_pkl(data, filename):
-    with open(filename, "wb") as f:
-        pickle.dump(data, f)
 
-def load_from_pkl(filename):
-    if os.path.exists(filename):
-        with open(filename, "rb") as f:
-            return pickle.load(f)
-    return None
+def save_to_pkl(data: Any, filename: str | Path) -> None:
+    """Serialize ``data`` to ``filename`` and create parent directories as needed."""
+    path = Path(filename)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as handle:
+        pickle.dump(data, handle)
+
+
+def load_from_pkl(filename: str | Path) -> Any | None:
+    """Load a pickle file if it exists, otherwise return ``None``."""
+    path = Path(filename)
+    if not path.exists():
+        return None
+    with path.open("rb") as handle:
+        return pickle.load(handle)
 
 
 def subset_pivot(df, x_col, y_col, value_col, subset_columns=None, subset_values=None):

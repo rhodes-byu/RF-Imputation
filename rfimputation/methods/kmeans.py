@@ -2,6 +2,8 @@ from .kmeansimpute import kmeans_impute
 import numpy as np
 import pandas as pd
 
+from ._target import append_target_feature
+
 def kmeans_unsupervised(x, y = None, x_test = None, random_state = None, k = 10):
 
     if random_state is not None:
@@ -31,10 +33,10 @@ def kmeans_y_feat(x, y = None, x_test = None, random_state = None, k = 10):
     if random_state is not None:
         np.random.seed(random_state)
 
-    x = pd.concat([x, y], axis = 1)
+    x, target_name = append_target_feature(x, y)
 
     if x_test is not None:
-        return kmeans_impute(x = x, k = k).drop(columns = y.name), kmeans_impute(x = x_test, k = k)
+        return kmeans_impute(x = x, k = k).drop(columns = target_name), kmeans_impute(x = x_test, k = k)
 
     else:
-        return kmeans_impute(x = x, k = k)
+        return kmeans_impute(x = x, k = k).drop(columns = target_name)

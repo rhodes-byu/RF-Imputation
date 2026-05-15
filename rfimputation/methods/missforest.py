@@ -5,6 +5,8 @@ import sys
 sys.modules['sklearn.neighbors.base'] = sklearn.neighbors._base
 from missingpy import MissForest
 
+from ._target import append_target_feature
+
 
 
 def run_missforest(x, y=None):
@@ -63,9 +65,9 @@ def missforest_y_feat(x, y = None, x_test = None, random_state = None):
     if random_state is not None:
         np.random.seed(random_state)
 
-    x = pd.concat([x, y], axis = 1)
+    x, target_name = append_target_feature(x, y)
 
     if x_test is not None:
-        return run_missforest(x).drop(columns = y.name), run_missforest(x_test)
+        return run_missforest(x).drop(columns = target_name), run_missforest(x_test)
     else:
-        return run_missforest(x).drop(columns = y.name)
+        return run_missforest(x).drop(columns = target_name)

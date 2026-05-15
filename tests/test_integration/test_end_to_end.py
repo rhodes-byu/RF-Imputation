@@ -1,18 +1,33 @@
-"""Integration tests for the full imputation pipeline."""
+"""Integration smoke tests for experiment entry points."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
-import numpy as np
-import pandas as pd
 
 
-class TestIntegration:
-    """Integration tests for the complete workflow."""
-    
-    def test_placeholder(self):
-        """Placeholder test until we fix the imports."""
-        assert True
-        
-    # TODO: Add integration tests once modules are restructured
-    # def test_full_imputation_pipeline(self):
-    #     """Test complete pipeline from missing data generation to evaluation."""
-    #     pass
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "experiments/runner.py",
+        "experiments/runner_reg.py",
+        "experiments/post_prediction.py",
+        "experiments/permutation_importance.py",
+        "experiments/internal_check.py",
+    ],
+)
+def test_experiment_scripts_expose_help_without_running_jobs(script):
+    result = subprocess.run(
+        [sys.executable, script, "--help"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "usage:" in result.stdout.lower()

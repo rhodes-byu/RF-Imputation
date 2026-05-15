@@ -5,19 +5,30 @@ This module provides functions to load and preprocess classification and regress
 datasets from OpenML with specific filtering criteria.
 """
 
-import openml
-import os
-import pandas as pd
-import pickle
 import hashlib
+import os
+import pickle
 from pathlib import Path
 from typing import Dict, Any, List, Union
+
+import openml
+import pandas as pd
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 # Caching utilities
 def _get_cache_dir() -> Path:
-    """Get or create cache directory for processed datasets."""
-    cache_dir = Path.home() / '.cache' / 'rfimputation' / 'datasets'
+    """Get or create the dataset cache directory.
+
+    The cache defaults to a repository-local path so a fresh checkout can be
+    rerun without relying on hidden state in the user's home directory. Set
+    ``RFIMPUTATION_DATA_CACHE_DIR`` to override this location.
+    """
+    configured = os.environ.get("RFIMPUTATION_DATA_CACHE_DIR")
+    cache_root = Path(configured) if configured else PROJECT_ROOT / ".cache" / "rfimputation" / "datasets"
+    cache_dir = cache_root if cache_root.is_absolute() else PROJECT_ROOT / cache_root
     cache_dir.mkdir(parents=True, exist_ok=True)
     return cache_dir
 

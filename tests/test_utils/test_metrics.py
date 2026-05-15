@@ -1,25 +1,34 @@
 """Tests for evaluation metrics."""
 
-import pytest
+from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 
-# We'll update these imports once the modules are properly structured
-# from rfimputation.utils.metrics import imputation_error, normalized_rmse
+from rfimputation.utils.metrics import instance_metrics
 
 
 class TestEvaluationMetrics:
-    """Test cases for evaluation metrics."""
-    
-    def test_placeholder(self):
-        """Placeholder test until we fix the imports."""
-        assert True
-        
-    # TODO: Add actual tests once modules are restructured
-    # def test_imputation_error(self):
-    #     """Test imputation error calculation."""
-    #     pass
-    
-    # def test_normalized_rmse(self):
-    #     """Test normalized RMSE calculation."""
-    #     pass
+    def test_instance_metrics_returns_numeric_and_categorical_scores(self):
+        reference = pd.DataFrame(
+            {
+                "num": [1.0, 2.0, 3.0, 4.0],
+                "cat": [0, 1, 0, 1],
+            }
+        )
+        imputed = pd.DataFrame(
+            {
+                "num": [1.0, 2.2, 2.8, 4.0],
+                "cat": [0, 1, 1, 1],
+            }
+        )
+        missing = pd.DataFrame(
+            {
+                "num": [False, True, True, False],
+                "cat": [False, False, True, False],
+            }
+        )
+        metrics = instance_metrics(reference, imputed, missing)
+        assert "Average R2" in metrics["global_scores"]["numeric"]
+        assert "Average Accuracy" in metrics["global_scores"]["categorical"]
+        assert not np.isnan(metrics["global_scores"]["numeric"]["Average RMSE"])
