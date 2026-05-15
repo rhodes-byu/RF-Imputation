@@ -1,4 +1,4 @@
-"""Integration smoke tests for experiment entry points."""
+"""Integration smoke tests for the package surface."""
 
 from __future__ import annotations
 
@@ -6,28 +6,24 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize(
-    "script",
-    [
-        "experiments/runner.py",
-        "experiments/runner_reg.py",
-        "experiments/post_prediction.py",
-        "experiments/permutation_importance.py",
-        "experiments/internal_check.py",
-    ],
-)
-def test_experiment_scripts_expose_help_without_running_jobs(script):
+def test_package_imports_in_a_clean_python_process():
     result = subprocess.run(
-        [sys.executable, script, "--help"],
+        [
+            sys.executable,
+            "-c",
+            (
+                "import rfimputation; "
+                "from rfimputation.datasets import load_class_data, load_reg_data; "
+                "print(rfimputation.__version__)"
+            ),
+        ],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
         check=True,
     )
-    assert "usage:" in result.stdout.lower()
+    assert result.stdout.strip() == "0.1.0"
