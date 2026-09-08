@@ -1,11 +1,16 @@
 # RF-Imputation Package Dependencies
 # 
-# To install this package:
-# pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
-# pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git@cleanup  # specific branch
+# INSTALLATION INSTRUCTIONS:
+# 
+# Method 1 (Recommended for anonymous repository):
+#   1. Download/extract repository from: https://anonymous.4open.science/r/RF-Imputation-B06D
+#   2. Navigate to the RF-Imputation directory
+#   3. Run: pip install -r requirements.txt
+#   4. Run: pip install -e .
 #
-# Or install locally in development mode:
-# pip install -e .
+# Method 2 (If git access works):
+#   pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git
+#   pip install git+https://anonymous.4open.science/r/RF-Imputation-B06D.git@cleanup  # specific branch
 #
 # Dependencies (automatically installed with the package):
 numpy>=1.21.0
